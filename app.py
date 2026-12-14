@@ -10,8 +10,8 @@ app = Flask(__name__)
 app.secret_key = os.environ["SECRET_KEY"]
 
 # Each member registers their page's blueprint here, for example:
-# from pages.users import bp as users_bp
-# app.register_blueprint(users_bp)
+from pages.users import bp as users_bp
+app.register_blueprint(users_bp)
 
 
 @app.route("/")
