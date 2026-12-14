@@ -1,4 +1,4 @@
-flask 
+flask
 mysql-connector-python
 pymongo
 python-dotenv
