@@ -1,0 +1,24 @@
+"""Entry point of the web app. Run with: python app.py"""
+import os
+
+from dotenv import load_dotenv
+from flask import Flask, render_template
+
+load_dotenv()
+
+app = Flask(__name__)
+app.secret_key = os.environ["SECRET_KEY"]
+
+# Each member registers their page's blueprint here, for example:
+# from pages.users import bp as users_bp
+# app.register_blueprint(users_bp)
+
+
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+
+if __name__ == "__main__":
+    # Port 5000 is taken by AirPlay Receiver on macOS, so we use 5001.
+    app.run(debug=True, port=5001)
