@@ -5,17 +5,17 @@
 
   <table class="table">
     <thead>
-      <tr><th>ID</th><th>Name</th><th>Email</th></tr>
-    </thead>
+ <tr><th>ID</th><th>Name</th><th>Email</th><th></th></tr>    </thead>
     <tbody>
       {% for user in users %}
         <tr>
           <td>{{ user.user_id }}</td>
           <td>{{ user.name }}</td>
           <td>{{ user.email }}</td>
+          <td><a href="{{ url_for('users.edit_user', user_id=user.user_id) }}" class="btn btn-sm btn-outline-primary">Edit</a></td>
         </tr>
       {% else %}
-        <tr><td colspan="3">No users yet.</td></tr>
+        <tr><td colspan="4">No users yet.</td></tr>
       {% endfor %}
     </tbody>
   </table>

@@ -30,3 +30,25 @@ def create_user():
         return redirect(url_for("users.list_users"))
 
     return render_template("users/form.html")
+
+@bp.route("/users/<int:user_id>/edit", methods=["GET", "POST"])
+def edit_user(user_id):
+    rows = query("SELECT user_id, name, email FROM AppUser WHERE user_id = %s", (user_id,))
+    if not rows:
+        flash("User not found.", "error")
+        return redirect(url_for("users.list_users"))
+    user = rows[0]
+
+    if request.method == "POST":
+        try:
+            execute(
+                "UPDATE AppUser SET name = %s, email = %s WHERE user_id = %s",
+                (request.form["name"], request.form["email"], user_id),
+            )
+        except IntegrityError:
+            flash("This email is already used.", "error")
+            return render_template("users/form.html", user=user)
+        flash("User updated.")
+        return redirect(url_for("users.list_users"))
+
+    return render_template("users/form.html", user=user)
