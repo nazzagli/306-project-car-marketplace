@@ -13,6 +13,9 @@ app.secret_key = os.environ["SECRET_KEY"]
 from pages.users import bp as users_bp
 app.register_blueprint(users_bp)
 
+from pages.cars import bp as cars_bp
+app.register_blueprint(cars_bp)
+
 
 @app.route("/")
 def index():
