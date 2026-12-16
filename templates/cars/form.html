@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'New car' if is_new else 'Edit car' }} | Car Marketplace{% endblock %}
+
+{% block content %}
+  <h1>{{ 'New car' if is_new else 'Edit car' }}</h1>
+
+  <form method="post" class="card card-body col-md-7 shadow-sm">
+    <div class="mb-3">
+      <label class="form-label">VIN <span class="text-danger">*</span></label>
+      {% if is_new %}
+        <input name="vin" class="form-control text-uppercase" required minlength="17" maxlength="17"
+               pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}" title="17 letters or digits, no I, O or Q"
+               value="{{ car.vin if car else '' }}">
+        <div class="form-text">17 characters. Letters I, O and Q are not used in VINs.</div>
+      {% else %}
+        <input class="form-control" value="{{ car.vin }}" disabled>
+        <div class="form-text">The VIN identifies the car and cannot be changed.</div>
+      {% endif %}
+    </div>
+    <div class="row">
+      <div class="col-md-5 mb-3">
+        <label class="form-label">Brand <span class="text-danger">*</span></label>
+        <input name="brand" class="form-control" required maxlength="30" value="{{ car.brand if car else '' }}">
+      </div>
+      <div class="col-md-4 mb-3">
+        <label class="form-label">Model <span class="text-danger">*</span></label>
+        <input name="model" class="form-control" required maxlength="30" value="{{ car.model if car else '' }}">
+      </div>
+      <div class="col-md-3 mb-3">
+        <label class="form-label">Year</label>
+        <input name="year" type="number" class="form-control" min="1950" max="2100"
+               value="{{ car.year if car and car.year else '' }}">
+      </div>
+    </div>
+    <div>
+      <button class="btn btn-primary">Save</button>
+      <a href="{{ url_for('cars.list_cars') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

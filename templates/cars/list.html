@@ -8,6 +8,7 @@
       <h1 class="mb-0">Cars</h1>
       <p class="text-muted mb-0">Every car in the system and its inspection reports.</p>
     </div>
+    <a href="{{ url_for('cars.create_car') }}" class="btn btn-primary">+ New car</a>
   </div>
 
   <form method="get" class="row g-2 mb-3">
@@ -49,7 +50,9 @@
           <td>{{ car.year or '-' }}</td>
           <td><span class="badge text-bg-info">{{ car.report_count }}</span></td>
           <td><span class="badge text-bg-secondary">{{ car.listing_count }}</span></td>
-          <td class="text-end"></td>
+          <td class="text-end">
+            <a href="{{ url_for('cars.edit_car', vin=car.vin) }}" class="btn btn-sm btn-outline-primary">Edit</a>
+          </td>
         </tr>
       {% else %}
         <tr><td colspan="7" class="text-center text-muted">No cars match your search.</td></tr>

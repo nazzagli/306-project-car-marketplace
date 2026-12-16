@@ -47,29 +47,79 @@ def list_cars():
     year = request.args.get("year", "")
     search = request.args.get("q", "").strip()
 
-    sql = """
-        SELECT c.vin, c.brand, c.model, c.year,
-               (SELECT COUNT(*) FROM InspectionReport r WHERE r.vin = c.vin) AS report_count,
-               (SELECT COUNT(*) FROM Listing l WHERE l.vin = c.vin) AS listing_count
-        FROM Car c
-        WHERE 1 = 1
-    """
+    sql = "SELECT vin, brand, model, year FROM Car WHERE 1 = 1"
     params = []
     if brand:
-        sql += " AND c.brand = %s"
+        sql += " AND brand = %s"
         params.append(brand)
     if year.isdigit():
-        sql += " AND c.year = %s"
+        sql += " AND year = %s"
         params.append(int(year))
     if search:
-        sql += " AND (c.model LIKE %s OR c.vin LIKE %s)"
+        sql += " AND (model LIKE %s OR vin LIKE %s)"
         params += [f"%{search}%", f"%{search}%"]
-    sql += " ORDER BY c.brand, c.model, c.year"
-
     cars = query(sql, params)
-    brands = [r["brand"] for r in query("SELECT DISTINCT brand FROM Car ORDER BY brand")]
-    years = [r["year"] for r in query(
-        "SELECT DISTINCT year FROM Car WHERE year IS NOT NULL ORDER BY year DESC")]
+    cars.sort(key=lambda c: (c["brand"], c["model"], c["year"] or 0))
+
+    # Number of reports and listings of each car, with GROUP BY and COUNT.
+    report_counts = {r["vin"]: r["total"] for r in query(
+        "SELECT vin, COUNT(*) AS total FROM InspectionReport GROUP BY vin")}
+    listing_counts = {r["vin"]: r["total"] for r in query(
+        "SELECT vin, COUNT(*) AS total FROM Listing GROUP BY vin")}
+    for car in cars:
+        car["report_count"] = report_counts.get(car["vin"], 0)
+        car["listing_count"] = listing_counts.get(car["vin"], 0)
+
+    brands = sorted(r["brand"] for r in query("SELECT DISTINCT brand FROM Car"))
+    years = sorted((r["year"] for r in query(
+        "SELECT DISTINCT year FROM Car WHERE year IS NOT NULL")), reverse=True)
 
     return render_template("cars/list.html", cars=cars, brands=brands, years=years,
                            brand=brand, year=year, search=search)
+
+
+@bp.route("/cars/new", methods=["GET", "POST"])
+def create_car():
+    if request.method == "POST":
+        car, errors = validate_car(request.form, check_vin=True)
+        if errors:
+            for e in errors:
+                flash(e, "error")
+            return render_template("cars/form.html", car=car, is_new=True)
+        try:
+            execute(
+                "INSERT INTO Car (vin, brand, model, year) VALUES (%s, %s, %s, %s)",
+                (car["vin"], car["brand"], car["model"], car["year"]),
+            )
+        except IntegrityError:
+            flash(f"A car with VIN {car['vin']} already exists.", "error")
+            return render_template("cars/form.html", car=car, is_new=True)
+        flash(f"{car['brand']} {car['model']} added.")
+        return redirect(url_for("cars.list_cars"))
+
+    return render_template("cars/form.html", car=None, is_new=True)
+
+
+@bp.route("/cars/<vin>/edit", methods=["GET", "POST"])
+def edit_car(vin):
+    rows = query("SELECT vin, brand, model, year FROM Car WHERE vin = %s", (vin,))
+    if not rows:
+        flash("Car not found.", "error")
+        return redirect(url_for("cars.list_cars"))
+
+    if request.method == "POST":
+        # The VIN is the primary key, so it cannot be changed here.
+        car, errors = validate_car(request.form, check_vin=False)
+        car["vin"] = vin
+        if errors:
+            for e in errors:
+                flash(e, "error")
+            return render_template("cars/form.html", car=car, is_new=False)
+        execute(
+            "UPDATE Car SET brand = %s, model = %s, year = %s WHERE vin = %s",
+            (car["brand"], car["model"], car["year"], vin),
+        )
+        flash("Car updated.")
+        return redirect(url_for("cars.list_cars"))
+
+    return render_template("cars/form.html", car=rows[0], is_new=False)
