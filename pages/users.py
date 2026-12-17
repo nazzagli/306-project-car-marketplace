@@ -52,3 +52,17 @@ def edit_user(user_id):
         return redirect(url_for("users.list_users"))
 
     return render_template("users/form.html", user=user)
+
+@bp.route("/users/<int:user_id>/delete", methods=["POST"])
+def delete_user(user_id):
+    try:
+        deleted = execute("DELETE FROM AppUser WHERE user_id = %s", (user_id,))
+    except IntegrityError:
+        flash("This user has listings, offers or favorites and cannot be deleted.", "error")
+        return redirect(url_for("users.list_users"))
+
+    if deleted == 0:
+        flash("User not found.", "error")
+    else:
+        flash("User deleted.")
+    return redirect(url_for("users.list_users"))
