@@ -16,6 +16,9 @@ app.register_blueprint(users_bp)
 from pages.cars import bp as cars_bp
 app.register_blueprint(cars_bp)
 
+from pages.questions import bp as questions_bp
+app.register_blueprint(questions_bp)
+
 
 @app.route("/")
 def index():
