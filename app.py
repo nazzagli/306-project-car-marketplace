@@ -22,6 +22,9 @@ app.register_blueprint(questions_bp)
 from pages.listings import bp as listings_bp
 app.register_blueprint(listings_bp)
 
+from pages.offers import bp as offers_bp
+app.register_blueprint(offers_bp)
+
 
 @app.route("/")
 def index():
