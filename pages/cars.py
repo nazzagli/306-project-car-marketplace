@@ -186,3 +186,74 @@ def create_report(vin):
     )
     flash("Inspection report added.")
     return redirect(url_for("cars.car_detail", vin=vin))
+
+
+@bp.route("/reports/<int:report_id>/edit", methods=["GET", "POST"])
+def edit_report(report_id):
+    rows = query(
+        "SELECT r.report_id, r.inspection_date, r.result, r.vin, c.brand, c.model "
+        "FROM InspectionReport r JOIN Car c ON c.vin = r.vin WHERE r.report_id = %s",
+        (report_id,),
+    )
+    if not rows:
+        flash("Inspection report not found.", "error")
+        return redirect(url_for("cars.list_cars"))
+    report = rows[0]
+
+    if request.method == "POST":
+        new_values, errors = validate_report(request.form)
+        if errors:
+            for e in errors:
+                flash(e, "error")
+            report.update(new_values)
+            return render_template("cars/report_form.html", report=report,
+                                   today=date.today().isoformat())
+        execute(
+            "UPDATE InspectionReport SET inspection_date = %s, result = %s WHERE report_id = %s",
+            (new_values["inspection_date"], new_values["result"], report_id),
+        )
+        flash("Inspection report updated.")
+        return redirect(url_for("cars.car_detail", vin=report["vin"]))
+
+    return render_template("cars/report_form.html", report=report,
+                           today=date.today().isoformat())
+
+
+@bp.route("/reports/<int:report_id>/delete", methods=["POST"])
+def delete_report(report_id):
+    rows = query("SELECT vin FROM InspectionReport WHERE report_id = %s", (report_id,))
+    if not rows:
+        flash("Inspection report not found.", "error")
+        return redirect(url_for("cars.list_cars"))
+    execute("DELETE FROM InspectionReport WHERE report_id = %s", (report_id,))
+    flash(f"Inspection report #{report_id} deleted.")
+    return redirect(url_for("cars.car_detail", vin=rows[0]["vin"]))
+
+
+@bp.route("/cars/<vin>/delete", methods=["POST"])
+def delete_car(vin):
+    """Delete a car together with its inspection reports.
+
+    Both deletes run in one transaction. If the car is used by a listing,
+    MySQL rejects the delete (foreign key) and nothing is removed.
+    """
+    conn = get_mysql()
+    try:
+        cur = conn.cursor()
+        cur.execute("DELETE FROM InspectionReport WHERE vin = %s", (vin,))
+        cur.execute("DELETE FROM Car WHERE vin = %s", (vin,))
+        deleted = cur.rowcount
+        conn.commit()
+    except IntegrityError:
+        conn.rollback()
+        flash("This car cannot be deleted because it has a listing. "
+              "Delete its listings first.", "error")
+        return redirect(url_for("cars.car_detail", vin=vin))
+    finally:
+        conn.close()
+
+    if deleted:
+        flash(f"Car {vin} deleted.")
+    else:
+        flash("Car not found.", "error")
+    return redirect(url_for("cars.list_cars"))

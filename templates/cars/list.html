@@ -53,6 +53,10 @@
           <td class="text-end text-nowrap">
             <a href="{{ url_for('cars.car_detail', vin=car.vin) }}" class="btn btn-sm btn-outline-secondary">Details</a>
             <a href="{{ url_for('cars.edit_car', vin=car.vin) }}" class="btn btn-sm btn-outline-primary">Edit</a>
+            <form method="post" action="{{ url_for('cars.delete_car', vin=car.vin) }}" class="d-inline"
+                  onsubmit="return confirm('Delete {{ car.brand }} {{ car.model }} ({{ car.vin }})? Its inspection reports will be deleted too.');">
+              <button class="btn btn-sm btn-outline-danger">Delete</button>
+            </form>
           </td>
         </tr>
       {% else %}
