@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% set title = 'Edit review' if sale.rating else 'Add review' %}
+
+{% block title %}{{ title }} | Car Marketplace{% endblock %}
+
+{% block content %}
+  <h1 class="mb-3">{{ title }}</h1>
+  <form method="post" class="card card-body col-lg-7 shadow-sm p-4">
+    <div class="border-bottom pb-3 mb-3">
+      <h2 class="h5 mb-1">{{ sale.brand }} {{ sale.model }} · Listing #{{ sale.listing_id }}</h2>
+      <p class="text-muted mb-0">Sold to {{ sale.buyer }} for ₺{{ "{:,}".format(sale.amount) }} on {{ sale.sale_date.strftime('%d.%m.%Y') }}</p>
+    </div>
+    <fieldset class="mb-3">
+      <legend class="fs-6">Rating</legend>
+      {% for score in range(1, 6) %}
+        <input class="btn-check" type="radio" id="score{{ score }}" name="rating" value="{{ score }}" required
+               {% if request.form.get('rating', sale.rating)|string == score|string %}checked{% endif %}>
+        <label class="btn btn-outline-primary px-3" for="score{{ score }}">{{ score }}</label>
+      {% endfor %}
+      <div class="form-text">1 is poor and 5 is excellent.</div>
+    </fieldset>
+    <div class="mb-4">
+      <label class="form-label" for="comment">Comment (optional)</label>
+      <textarea class="form-control" id="comment" name="comment" rows="3" maxlength="200">{{ request.form.get('comment', sale.comment or '') }}</textarea>
+      <div class="form-text">Up to 200 characters.</div>
+    </div>
+    <div>
+      <button class="btn btn-primary">Save review</button>
+      <a href="{{ url_for('offers.list_offers') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+{% endblock %}
