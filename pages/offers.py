@@ -169,6 +169,8 @@ def update_status(offer_id):
                     INSERT INTO Transactions (transaction_id, sale_date, offer_id, listing_id)
                     VALUES (%s, CURDATE(), %s, %s)
                 """, (sale_id, offer_id, offer["listing_id"]))
+                cur.execute("UPDATE Listing SET status = 'removed' WHERE listing_id = %s",
+                            (offer["listing_id"],))
     except ValueError as error:
         flash(str(error), "error")
     except IntegrityError:

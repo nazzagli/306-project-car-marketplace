@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}Listing #{{ listing.listing_id }} | Car Marketplace{% endblock %}
+
+{% block content %}
+  <a href="{{ url_for('listings.list_listings') }}" class="text-decoration-none">&larr; Back to listings</a>
+
+  <div class="d-flex justify-content-between align-items-center mt-2 mb-3">
+    <div>
+      <h1 class="mb-0">{{ listing.brand }} {{ listing.model }}
+        <span class="text-muted fw-normal fs-3">{{ listing.year or '' }}</span></h1>
+      <p class="text-muted mb-0">
+        Listing #{{ listing.listing_id }} &middot; listed {{ listing.listed_date }}
+        <span class="badge {{ 'text-bg-success' if listing.status == 'active' else 'text-bg-secondary' }}">{{ listing.status }}</span>
+      </p>
+    </div>
+    <div class="text-nowrap">
+      <a href="{{ url_for('listings.edit_listing', listing_id=listing.listing_id) }}" class="btn btn-outline-primary">Edit listing</a>
+      <form method="post" action="{{ url_for('listings.delete_listing', listing_id=listing.listing_id) }}" class="d-inline"
+            onsubmit="return confirm('Delete listing #{{ listing.listing_id }} and its {{ photos|length }} photo(s)? Questions about it will be deleted too. This cannot be undone.');">
+        <button class="btn btn-outline-danger">Delete listing</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-8" id="photos">
+      <div class="card shadow-sm">
+        <div class="card-header fw-semibold">Photos ({{ photos|length }})</div>
+        <div class="card-body">
+          {% if photos %}
+            <div class="row row-cols-2 row-cols-md-3 g-2 mb-3">
+              {% for p in photos %}
+                <div class="col">
+                  <div class="border rounded overflow-hidden">
+                    <div class="ratio ratio-4x3 bg-body-tertiary">
+                      <img src="{{ p.image_url }}" alt="Photo {{ p.photo_no }}" class="object-fit-cover"
+                           loading="lazy" onerror="this.style.display='none'">
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center px-2 py-1 small">
+                      <span class="text-muted">#{{ p.photo_no }}</span>
+                      <form method="post" class="d-inline"
+                            action="{{ url_for('listings.delete_photo', listing_id=listing.listing_id, photo_no=p.photo_no) }}"
+                            onsubmit="return confirm('Delete photo #{{ p.photo_no }}? This cannot be undone.');">
+                        <button class="btn btn-sm btn-link text-danger p-0">Delete</button>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="text-muted text-center py-4 mb-3 bg-body-tertiary rounded">This listing has no photos yet.</p>
+          {% endif %}
+
+          <form method="post" action="{{ url_for('listings.add_photo', listing_id=listing.listing_id) }}"
+                class="needs-validation" novalidate>
+            <label class="form-label" for="image_url">Add a photo</label>
+            <div class="input-group has-validation">
+              <input id="image_url" name="image_url" type="text" maxlength="200" required
+                     pattern="(https?://|/)\S+" placeholder="https://... or /static/..."
+                     class="form-control {% if photo_error %}is-invalid{% endif %}" value="{{ photo_url }}">
+              <button class="btn btn-primary">Add photo</button>
+              <div class="invalid-feedback">{{ photo_error or 'Photo URL must start with http://, https:// or /.' }}</div>
+            </div>
+            <div class="form-text">It will be saved as photo #{{ next_no }}.</div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card shadow-sm mb-3">
+        <div class="card-body">
+          <div class="fs-3 fw-semibold text-primary mb-3">{{ "{:,}".format(listing.asking_price) }} TL</div>
+          <dl class="row small mb-0">
+            <dt class="col-5 text-muted fw-normal">Mileage</dt>
+            <dd class="col-7">{{ "{:,}".format(listing.mileage) ~ ' km' if listing.mileage is not none else '-' }}</dd>
+            <dt class="col-5 text-muted fw-normal">Model year</dt>
+            <dd class="col-7">{{ listing.year or '-' }}</dd>
+            <dt class="col-5 text-muted fw-normal">VIN</dt>
+            <dd class="col-7"><a href="{{ url_for('cars.car_detail', vin=listing.vin) }}"><code>{{ listing.vin }}</code></a></dd>
+            <dt class="col-5 text-muted fw-normal">Listed on</dt>
+            <dd class="col-7">{{ listing.listed_date }}</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="card shadow-sm mb-3">
+        <div class="card-body">
+          <h6 class="text-muted">Seller</h6>
+          <div class="fw-semibold">{{ listing.seller_name }}
+            <span class="badge text-bg-light border">{{ 'Dealership' if listing.company_name else 'Individual' }}</span></div>
+          {% if listing.company_name %}<div class="small text-muted">{{ listing.company_name }}</div>{% endif %}
+          <div class="small">{{ listing.seller_email }}</div>
+        </div>
+      </div>
+
+      <div class="card shadow-sm">
+        <div class="card-body small">
+          <div>{{ activity.offers }} offer(s) &middot; {{ 'Sold' if activity.sales else 'Not sold' }}</div>
+          {% if activity.offers or activity.sales %}
+            <div class="text-muted mt-1">A listing with offers or a sale cannot be deleted. Set its status to removed instead.</div>
+          {% endif %}
+          <a href="{{ url_for('questions.list_questions', listing_id=listing.listing_id) }}" class="d-inline-block mt-2">Questions about this listing</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('.needs-validation').forEach(function (form) {
+      form.addEventListener('submit', function (e) {
+        if (!form.checkValidity()) { e.preventDefault(); e.stopPropagation(); }
+        form.classList.add('was-validated');
+      });
+    });
+  </script>
+{% endblock %}
