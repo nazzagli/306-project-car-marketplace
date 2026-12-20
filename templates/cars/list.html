@@ -44,13 +44,14 @@
     <tbody>
       {% for car in cars %}
         <tr>
-          <td><code>{{ car.vin }}</code></td>
+          <td><a href="{{ url_for('cars.car_detail', vin=car.vin) }}"><code>{{ car.vin }}</code></a></td>
           <td>{{ car.brand }}</td>
           <td>{{ car.model }}</td>
           <td>{{ car.year or '-' }}</td>
           <td><span class="badge text-bg-info">{{ car.report_count }}</span></td>
           <td><span class="badge text-bg-secondary">{{ car.listing_count }}</span></td>
-          <td class="text-end">
+          <td class="text-end text-nowrap">
+            <a href="{{ url_for('cars.car_detail', vin=car.vin) }}" class="btn btn-sm btn-outline-secondary">Details</a>
             <a href="{{ url_for('cars.edit_car', vin=car.vin) }}" class="btn btn-sm btn-outline-primary">Edit</a>
           </td>
         </tr>

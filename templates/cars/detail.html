@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}{{ car.brand }} {{ car.model }} | Car Marketplace{% endblock %}
+
+{% block content %}
+  <a href="{{ url_for('cars.list_cars') }}" class="text-decoration-none">&larr; Back to cars</a>
+
+  <div class="d-flex justify-content-between align-items-center mt-2 mb-3">
+    <div>
+      <h1 class="mb-0">{{ car.brand }} {{ car.model }}</h1>
+      <p class="text-muted mb-0">VIN <code>{{ car.vin }}</code> &middot; Year {{ car.year or '-' }}</p>
+    </div>
+    <div>
+      <a href="{{ url_for('cars.edit_car', vin=car.vin) }}" class="btn btn-outline-primary">Edit car</a>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="card shadow-sm">
+        <div class="card-header fw-semibold">Inspection reports ({{ reports|length }})</div>
+        <table class="table mb-0 align-middle">
+          <thead class="table-light"><tr><th>#</th><th>Date</th><th>Result</th><th></th></tr></thead>
+          <tbody>
+            {% for r in reports %}
+              <tr>
+                <td>{{ r.report_id }}</td>
+                <td>{{ r.inspection_date }}</td>
+                <td>{{ r.result or '-' }}</td>
+                <td class="text-end text-nowrap"></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="text-center text-muted">No inspection reports for this car yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card shadow-sm mt-4">
+        <div class="card-header fw-semibold">Listings of this car</div>
+        <ul class="list-group list-group-flush">
+          {% for l in listings %}
+            <li class="list-group-item d-flex justify-content-between">
+              <span>Listing #{{ l.listing_id }} &middot; {{ l.listed_date }}</span>
+              <span>
+                {{ "{:,}".format(l.asking_price) }} TL
+                <span class="badge {{ 'text-bg-success' if l.status == 'active' else 'text-bg-secondary' }}">{{ l.status }}</span>
+              </span>
+            </li>
+          {% else %}
+            <li class="list-group-item text-muted">This car has never been listed.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <form method="post" action="{{ url_for('cars.create_report', vin=car.vin) }}" class="card card-body shadow-sm">
+        <h5 class="card-title">Add inspection report</h5>
+        <div class="mb-3">
+          <label class="form-label">Inspection date <span class="text-danger">*</span></label>
+          <input name="inspection_date" type="date" class="form-control" required max="{{ today }}">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Result <span class="text-danger">*</span></label>
+          <textarea name="result" class="form-control" rows="3" required maxlength="100"
+                    placeholder="e.g. No damage, 2 painted panels"></textarea>
+        </div>
+        <button class="btn btn-primary">Add report</button>
+      </form>
+    </div>
+  </div>
+{% endblock %}

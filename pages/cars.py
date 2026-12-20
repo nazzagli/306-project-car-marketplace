@@ -123,3 +123,66 @@ def edit_car(vin):
         return redirect(url_for("cars.list_cars"))
 
     return render_template("cars/form.html", car=rows[0], is_new=False)
+
+
+def validate_report(form):
+    """Return (report dict, list of error messages)."""
+    report = {
+        "inspection_date": form.get("inspection_date", "").strip(),
+        "result": form.get("result", "").strip(),
+    }
+    errors = []
+    try:
+        d = date.fromisoformat(report["inspection_date"])
+        if d > date.today():
+            errors.append("Inspection date cannot be in the future.")
+    except ValueError:
+        errors.append("Please enter a valid inspection date.")
+    if not report["result"]:
+        errors.append("Result is required.")
+    elif len(report["result"]) > 100:
+        errors.append("Result can be at most 100 characters.")
+    return report, errors
+
+
+@bp.route("/cars/<vin>")
+def car_detail(vin):
+    rows = query("SELECT vin, brand, model, year FROM Car WHERE vin = %s", (vin,))
+    if not rows:
+        flash("Car not found.", "error")
+        return redirect(url_for("cars.list_cars"))
+    reports = query(
+        "SELECT report_id, inspection_date, result FROM InspectionReport WHERE vin = %s",
+        (vin,),
+    )
+    reports.sort(key=lambda r: r["inspection_date"], reverse=True)
+    listings = query(
+        "SELECT listing_id, asking_price, status, listed_date FROM Listing WHERE vin = %s",
+        (vin,),
+    )
+    listings.sort(key=lambda l: l["listed_date"], reverse=True)
+    return render_template("cars/detail.html", car=rows[0], reports=reports,
+                           listings=listings, today=date.today().isoformat())
+
+
+@bp.route("/cars/<vin>/reports/new", methods=["POST"])
+def create_report(vin):
+    if not query("SELECT vin FROM Car WHERE vin = %s", (vin,)):
+        flash("Car not found.", "error")
+        return redirect(url_for("cars.list_cars"))
+
+    report, errors = validate_report(request.form)
+    if errors:
+        for e in errors:
+            flash(e, "error")
+        return redirect(url_for("cars.car_detail", vin=vin))
+
+    last_id = query("SELECT MAX(report_id) AS last_id FROM InspectionReport")[0]["last_id"]
+    new_id = (last_id or 0) + 1  # MAX is NULL when the table is empty
+    execute(
+        "INSERT INTO InspectionReport (report_id, inspection_date, result, vin) "
+        "VALUES (%s, %s, %s, %s)",
+        (new_id, report["inspection_date"], report["result"], vin),
+    )
+    flash("Inspection report added.")
+    return redirect(url_for("cars.car_detail", vin=vin))
