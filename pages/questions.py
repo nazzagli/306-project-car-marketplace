@@ -7,6 +7,7 @@ its answers are stored inside it as an embedded array.
 import re
 from datetime import datetime
 
+from bson import ObjectId
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from db import get_mongo, query
@@ -23,7 +24,7 @@ def collection():
 def listing_options():
     """Listings from MySQL, used for the dropdowns and to show car names."""
     rows = query(
-        "SELECT l.listing_id, l.status, c.brand, c.model, c.year "
+        "SELECT l.listing_id, l.status, l.seller_id, c.brand, c.model, c.year "
         "FROM Listing l JOIN Car c ON c.vin = l.vin"
     )
     return {r["listing_id"]: r for r in sorted(rows, key=lambda r: r["listing_id"])}
@@ -41,6 +42,13 @@ def check_text(text, what):
     if len(text) > MAX_TEXT:
         return f"{what} can be at most {MAX_TEXT} characters."
     return None
+
+
+def find_question(question_id):
+    """Return the question document, or None if the id is wrong or missing."""
+    if not ObjectId.is_valid(question_id):
+        return None
+    return collection().find_one({"_id": ObjectId(question_id)})
 
 
 def to_int(value):
@@ -120,3 +128,110 @@ def create_question():
 
     return render_template("questions/form.html", listings=listings, users=users,
                            form={"listing_id": request.args.get("listing_id", "")})
+
+
+@bp.route("/questions/<question_id>")
+def question_detail(question_id):
+    question = find_question(question_id)
+    if question is None:
+        flash("Question not found.", "error")
+        return redirect(url_for("questions.list_questions"))
+    return render_template("questions/detail.html", q=question,
+                           listings=listing_options(), users=user_options())
+
+
+@bp.route("/questions/<question_id>/edit", methods=["GET", "POST"])
+def edit_question(question_id):
+    question = find_question(question_id)
+    if question is None:
+        flash("Question not found.", "error")
+        return redirect(url_for("questions.list_questions"))
+
+    if request.method == "POST":
+        text = request.form.get("question", "").strip()
+        error = check_text(text, "Question")
+        if error:
+            flash(error, "error")
+            question["question"] = text
+            return render_template("questions/form.html", question=question,
+                                   users=user_options(), form={})
+        collection().update_one({"_id": question["_id"]}, {"$set": {"question": text}})
+        flash("Question updated.")
+        return redirect(url_for("questions.question_detail", question_id=question_id))
+
+    return render_template("questions/form.html", question=question,
+                           users=user_options(), form={})
+
+
+@bp.route("/questions/<question_id>/resolve", methods=["POST"])
+def toggle_resolved(question_id):
+    question = find_question(question_id)
+    if question is None:
+        flash("Question not found.", "error")
+        return redirect(url_for("questions.list_questions"))
+    new_value = not question.get("is_resolved", False)
+    collection().update_one({"_id": question["_id"]}, {"$set": {"is_resolved": new_value}})
+    flash("Question marked as resolved." if new_value else "Question opened again.")
+    return redirect(url_for("questions.question_detail", question_id=question_id))
+
+
+@bp.route("/questions/<question_id>/delete", methods=["POST"])
+def delete_question(question_id):
+    question = find_question(question_id)
+    if question is None:
+        flash("Question not found.", "error")
+    else:
+        collection().delete_one({"_id": question["_id"]})
+        flash("Question and its answers deleted.")
+    return redirect(url_for("questions.list_questions"))
+
+
+@bp.route("/questions/<question_id>/answers", methods=["POST"])
+def add_answer(question_id):
+    question = find_question(question_id)
+    if question is None:
+        flash("Question not found.", "error")
+        return redirect(url_for("questions.list_questions"))
+
+    user_id = to_int(request.form.get("user_id"))
+    text = request.form.get("text", "").strip()
+    errors = []
+    if user_id not in user_options():
+        errors.append("Please choose who is answering.")
+    error = check_text(text, "Answer")
+    if error:
+        errors.append(error)
+
+    if errors:
+        for e in errors:
+            flash(e, "error")
+    else:
+        # $push adds the answer to the embedded array of this document.
+        collection().update_one({"_id": question["_id"]}, {"$push": {"answers": {
+            "_id": ObjectId(),
+            "user_id": user_id,
+            "text": text,
+            "created_at": datetime.now().replace(microsecond=0),
+        }}})
+        flash("Answer added.")
+    return redirect(url_for("questions.question_detail", question_id=question_id))
+
+
+@bp.route("/questions/<question_id>/answers/<answer_id>/delete", methods=["POST"])
+def delete_answer(question_id, answer_id):
+    question = find_question(question_id)
+    if question is None:
+        flash("Question not found.", "error")
+        return redirect(url_for("questions.list_questions"))
+    removed = False
+    if ObjectId.is_valid(answer_id):
+        result = collection().update_one(
+            {"_id": question["_id"]},
+            {"$pull": {"answers": {"_id": ObjectId(answer_id)}}},
+        )
+        removed = result.modified_count > 0
+    if removed:
+        flash("Answer deleted.")
+    else:
+        flash("Answer not found.", "error")
+    return redirect(url_for("questions.question_detail", question_id=question_id))

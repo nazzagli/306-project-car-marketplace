@@ -51,7 +51,9 @@
           </div>
           <small class="text-muted">{{ q.created_at.strftime('%d.%m.%Y %H:%M') }}</small>
         </div>
-        <h5 class="mt-2 mb-1">{{ q.question }}</h5>
+        <h5 class="mt-2 mb-1">
+          <a href="{{ url_for('questions.question_detail', question_id=q._id) }}" class="text-decoration-none">{{ q.question }}</a>
+        </h5>
         <small class="text-muted">Asked by {{ users.get(q.asker_id, 'user #' ~ q.asker_id) }} &middot; {{ q.answers|length }} answer(s)</small>
       </div>
     </div>

@@ -44,7 +44,11 @@
 
     <div>
       <button class="btn btn-primary">{{ 'Save' if question else 'Post question' }}</button>
-      <a href="{{ url_for('questions.list_questions') }}" class="btn btn-secondary">Cancel</a>
+      {% if question %}
+        <a href="{{ url_for('questions.question_detail', question_id=question._id) }}" class="btn btn-secondary">Cancel</a>
+      {% else %}
+        <a href="{{ url_for('questions.list_questions') }}" class="btn btn-secondary">Cancel</a>
+      {% endif %}
     </div>
   </form>
 {% endblock %}
