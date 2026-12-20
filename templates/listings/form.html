@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'New listing' if is_new else 'Edit listing' }} | Car Marketplace{% endblock %}
+
+{% block content %}
+  {% if is_new %}
+    <a href="{{ url_for('listings.list_listings') }}" class="text-decoration-none">&larr; Back to listings</a>
+  {% else %}
+    <a href="{{ url_for('listings.listing_detail', listing_id=listing_id) }}" class="text-decoration-none">&larr; Back to listing #{{ listing_id }}</a>
+  {% endif %}
+
+  <div class="row justify-content-center mt-2">
+    <div class="col-lg-8">
+      <h1 class="mb-3">{{ 'New listing' if is_new else 'Edit listing #' ~ listing_id }}</h1>
+
+      <form method="post" class="card card-body shadow-sm needs-validation" novalidate>
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label" for="vin">Car <span class="text-danger">*</span></label>
+            <select id="vin" name="vin" class="form-select {% if errors.vin %}is-invalid{% endif %}"
+                    required {% if locked %}disabled{% endif %}>
+              <option value="">Choose a car...</option>
+              {% for c in cars %}
+                <option value="{{ c.vin }}" {% if c.vin == listing.vin %}selected{% endif %}>
+                  {{ c.brand }} {{ c.model }}{{ ' (' ~ c.year ~ ')' if c.year }} &middot; {{ c.vin }}
+                </option>
+              {% endfor %}
+            </select>
+            <div class="invalid-feedback">{{ errors.vin or 'Please choose a car.' }}</div>
+            {% if locked %}
+              <div class="form-text">This listing has offers, so its car and seller cannot change.</div>
+            {% else %}
+              <div class="form-text">Not in the list? Add the car on the
+                <a href="{{ url_for('cars.list_cars') }}">Cars</a> page first.</div>
+            {% endif %}
+          </div>
+
+          <div class="col-12">
+            <label class="form-label" for="seller_id">Seller <span class="text-danger">*</span></label>
+            <select id="seller_id" name="seller_id" class="form-select {% if errors.seller_id %}is-invalid{% endif %}"
+                    required {% if locked %}disabled{% endif %}>
+              <option value="">Choose a seller...</option>
+              {% for s in sellers %}
+                <option value="{{ s.user_id }}" {% if s.user_id|string == listing.seller_id|string %}selected{% endif %}>
+                  {{ s.name }} ({{ s.user_type }})
+                </option>
+              {% endfor %}
+            </select>
+            <div class="invalid-feedback">{{ errors.seller_id or 'Please choose a seller.' }}</div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label" for="asking_price">Asking price <span class="text-danger">*</span></label>
+            <div class="input-group has-validation">
+              <input id="asking_price" name="asking_price" type="number" min="1" max="1000000000" step="1"
+                     class="form-control {% if errors.asking_price %}is-invalid{% endif %}"
+                     value="{{ listing.asking_price }}" placeholder="e.g. 850000" required>
+              <span class="input-group-text">TL</span>
+              <div class="invalid-feedback">{{ errors.asking_price or 'Price must be a positive whole number.' }}</div>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label" for="mileage">Mileage <span class="text-danger">*</span></label>
+            <div class="input-group has-validation">
+              <input id="mileage" name="mileage" type="number" min="1" max="2000000" step="1"
+                     class="form-control {% if errors.mileage %}is-invalid{% endif %}"
+                     value="{{ listing.mileage }}" placeholder="e.g. 45000" required>
+              <span class="input-group-text">km</span>
+              <div class="invalid-feedback">{{ errors.mileage or 'Mileage must be a positive whole number.' }}</div>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label" for="listed_date">Listing date <span class="text-danger">*</span></label>
+            <input id="listed_date" name="listed_date" type="date" max="{{ today }}"
+                   class="form-control {% if errors.listed_date %}is-invalid{% endif %}"
+                   value="{{ listing.listed_date }}" required>
+            <div class="invalid-feedback">{{ errors.listed_date or 'Please enter a valid date that is not in the future.' }}</div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label d-block">Status <span class="text-danger">*</span></label>
+            <div class="btn-group w-100" role="group">
+              <input type="radio" class="btn-check" name="status" id="status_active" value="active"
+                     {% if listing.status == 'active' %}checked{% endif %} required>
+              <label class="btn btn-outline-success" for="status_active">Active</label>
+              <input type="radio" class="btn-check" name="status" id="status_removed" value="removed"
+                     {% if listing.status == 'removed' %}checked{% endif %}>
+              <label class="btn btn-outline-secondary" for="status_removed">Removed</label>
+            </div>
+            {% if errors.status %}<div class="invalid-feedback d-block">{{ errors.status }}</div>{% endif %}
+          </div>
+        </div>
+
+        <hr class="my-4">
+        <div class="d-flex justify-content-end gap-2">
+          <a href="{{ url_for('listings.list_listings') if is_new else url_for('listings.listing_detail', listing_id=listing_id) }}"
+             class="btn btn-outline-secondary">Cancel</a>
+          <button class="btn btn-primary">{{ 'Create listing' if is_new else 'Save changes' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Browser-side check before the form is sent. The server checks everything again.
+    document.querySelectorAll('.needs-validation').forEach(function (form) {
+      form.addEventListener('submit', function (e) {
+        if (!form.checkValidity()) { e.preventDefault(); e.stopPropagation(); }
+        form.classList.add('was-validated');
+      });
+    });
+  </script>
+{% endblock %}

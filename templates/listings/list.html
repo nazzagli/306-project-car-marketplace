@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Listings | Car Marketplace{% endblock %}
+
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h1 class="mb-0">Listings</h1>
+      <p class="text-muted mb-0">
+        {{ totals.total }} listing(s) &middot;
+        <span class="text-success">{{ totals.active }} active</span> &middot;
+        {{ totals.removed }} removed
+      </p>
+    </div>
+    <a href="{{ url_for('listings.create_listing') }}" class="btn btn-primary">+ New listing</a>
+  </div>
+
+  <form method="get" class="card card-body shadow-sm mb-4">
+    <div class="row g-2 align-items-end">
+      <div class="col-lg-3">
+        <label class="form-label small text-muted mb-1" for="q">Search</label>
+        <input id="q" name="q" class="form-control" placeholder="Brand, model, seller or VIN"
+               value="{{ search }}" maxlength="50">
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label small text-muted mb-1" for="brand">Brand</label>
+        <select id="brand" name="brand" class="form-select">
+          <option value="">All brands</option>
+          {% for b in brands %}
+            <option value="{{ b }}" {% if b == brand %}selected{% endif %}>{{ b }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label small text-muted mb-1" for="status">Status</label>
+        <select id="status" name="status" class="form-select">
+          <option value="">All statuses</option>
+          <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+          <option value="removed" {% if status == 'removed' %}selected{% endif %}>Removed</option>
+        </select>
+      </div>
+      <div class="col-lg-3">
+        <label class="form-label small text-muted mb-1" for="min_price">Price range (TL)</label>
+        <div class="input-group">
+          <input id="min_price" name="min_price" type="number" min="0" step="1" class="form-control"
+                 placeholder="Min" value="{{ min_price }}">
+          <span class="input-group-text">&ndash;</span>
+          <input name="max_price" type="number" min="0" step="1" class="form-control"
+                 placeholder="Max" value="{{ max_price }}" aria-label="Maximum price">
+        </div>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label small text-muted mb-1" for="sort">Sort by</label>
+        <select id="sort" name="sort" class="form-select">
+          {% for key, label in [('newest', 'Newest first'), ('oldest', 'Oldest first'),
+                                ('price_asc', 'Price: low to high'), ('price_desc', 'Price: high to low'),
+                                ('mileage_asc', 'Lowest mileage')] %}
+            <option value="{{ key }}" {% if key == sort %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 d-flex gap-2 justify-content-end">
+        <a href="{{ url_for('listings.list_listings') }}" class="btn btn-outline-secondary">Clear</a>
+        <button class="btn btn-outline-primary">Search</button>
+      </div>
+    </div>
+  </form>
+
+  {% if listings %}
+    <p class="text-muted small">Showing {{ listings|length }} listing(s).</p>
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+      {% for l in listings %}
+        <div class="col">
+          <div class="card h-100 shadow-sm {% if l.status == 'removed' %}opacity-75{% endif %}">
+            <a href="{{ url_for('listings.listing_detail', listing_id=l.listing_id) }}"
+               class="ratio ratio-16x9 bg-body-tertiary rounded-top overflow-hidden d-block">
+              <span class="d-flex align-items-center justify-content-center text-muted small">No photo</span>
+              {% if l.cover_url %}
+                <img src="{{ l.cover_url }}" alt="{{ l.brand }} {{ l.model }}" class="object-fit-cover"
+                     loading="lazy" onerror="this.style.display='none'">
+              {% endif %}
+            </a>
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-start">
+                <h5 class="card-title mb-1">{{ l.brand }} {{ l.model }}
+                  <span class="text-muted fw-normal fs-6">{{ l.year or '' }}</span></h5>
+                <span class="badge {{ 'text-bg-success' if l.status == 'active' else 'text-bg-secondary' }}">{{ l.status }}</span>
+              </div>
+              <div class="fs-5 fw-semibold text-primary mb-2">{{ "{:,}".format(l.asking_price) }} TL</div>
+              <div class="small text-muted">
+                {{ "{:,}".format(l.mileage) ~ ' km' if l.mileage is not none else '- km' }}
+                &middot; Listed {{ l.listed_date }} &middot; {{ l.photo_count }} photo(s)
+              </div>
+              <div class="small mt-1">
+                {{ l.seller_name }}
+                <span class="badge text-bg-light border">{{ 'Dealership' if l.is_dealer else 'Individual' }}</span>
+              </div>
+            </div>
+            <div class="card-footer bg-transparent text-end text-nowrap">
+              <a href="{{ url_for('listings.listing_detail', listing_id=l.listing_id) }}" class="btn btn-sm btn-outline-secondary">Details</a>
+              <a href="{{ url_for('listings.edit_listing', listing_id=l.listing_id) }}" class="btn btn-sm btn-outline-primary">Edit</a>
+              <form method="post" action="{{ url_for('listings.delete_listing', listing_id=l.listing_id) }}" class="d-inline"
+                    onsubmit="return confirm('Delete listing #{{ l.listing_id }} ({{ l.brand }} {{ l.model }})? Its photos will be deleted too. This cannot be undone.');">
+                <button class="btn btn-sm btn-outline-danger">Delete</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="text-center text-muted border rounded p-5 bg-body-tertiary">
+      No listings match your search.
+      <a href="{{ url_for('listings.list_listings') }}">Clear the filters</a>
+    </div>
+  {% endif %}
+{% endblock %}
