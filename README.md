@@ -8,7 +8,7 @@ CS306 Database Systems project. Web application on top of a MySQL database
 | Name | Page |
 |---|---|
 | Naz Zağlı | Users |
-| | Cars |
+| Arda Koçulu | Cars, Listing Questions (MongoDB) |
 | | Listings |
 | Simay Otlaca | Offers & Sales |
 
@@ -69,6 +69,23 @@ recorded in MySQL and the listing is removed from active listings.
 8. Open `http://localhost:5001` in your browser.
 
 ## Individual contributions
+
+### Arda Koçulu (Cars and Listing Questions)
+
+I worked on the Cars page and the MongoDB part of the project.
+
+On the Cars page, users can add, view, edit and delete cars. The list can be
+filtered by brand and year, and cars can be searched by model or VIN. The VIN
+must be exactly 17 characters and the same VIN cannot be added twice. Each car
+has a detail page where its inspection reports can be added, edited and deleted.
+A car that has a listing cannot be deleted, and a clear message is shown instead.
+
+For MongoDB, I designed the `listing_questions` collection. Users can ask a
+question about an active listing, and other users can answer it. The answers
+are stored in an array inside the question document. Questions can be searched
+by keyword, filtered by listing and status, edited, marked as resolved and
+deleted. I also wrote `db/mongo/seed.py`, which loads sample questions using
+the listing and user IDs from the MySQL data.
 
 ### Simay Otlaca (Offers & Sales)
 
