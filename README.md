@@ -12,17 +12,61 @@ CS306 Database Systems project. Web application on top of a MySQL database
 | | Listings |
 | Simay Otlaca | Offers & Sales |
 
-## Database design
+## Database Design
 
-_To be written._
+We used MySQL to store users, cars, listings, offers, sales and reviews. For the
+NoSQL part, we used MongoDB to store questions about car listings.
+
+Each question is stored as a document in the `listing_questions` collection.
+It contains the listing ID, user ID, question text, creation date, answers and
+whether the question is resolved.
+
+We stored the answers in an array inside each question document because a
+question can have multiple answers.
 
 ## Implementation
 
-_To be written._
+We used Python and Flask to build our web application. We used HTML, CSS and
+Bootstrap for the interface.
+
+We connected Flask to MySQL using `mysql-connector-python` and to MongoDB
+using `PyMongo`.
+
+Users can add, view, edit and delete records through the website. They can also
+search and filter records. For example, when an offer is accepted, a sale is
+recorded in MySQL and the listing is removed from active listings.
 
 ## Setup
 
-_To be written._
+1. Install Python 3, MySQL and MongoDB.
+2. Start both database servers.
+3. Open the project folder in the terminal and install the required packages.
+
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. Copy `.env.example` as `.env` and enter your database credentials and Flask secret key.
+5. Create the MySQL tables and load the sample data using a fresh database.
+
+   ```bash
+   mysql -u root -p < db/mysql/schema.sql
+   mysql -u root -p < db/mysql/seed.sql
+   ```
+
+6. Load the MongoDB sample data.
+
+   ```bash
+   python db/mongo/seed.py
+   ```
+
+7. Run the application.
+
+   ```bash
+   python app.py
+   ```
+
+8. Open `http://localhost:5001` in your browser.
 
 ## Individual contributions
 
