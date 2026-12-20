@@ -9,7 +9,7 @@ CS306 Database Systems project. Web application on top of a MySQL database
 |---|---|
 | Naz Zağlı | Users |
 | Arda Koçulu | Cars, Listing Questions (MongoDB) |
-| | Listings |
+| Yiğit Turan | Listings |
 | Simay Otlaca | Offers & Sales |
 
 ## Database Design
@@ -70,6 +70,18 @@ recorded in MySQL and the listing is removed from active listings.
 
 ## Individual contributions
 
+### Naz Zağlı (Users)
+
+I set up the project: the Flask app, the shared database helpers in `db.py`,
+the base template with the menu, `requirements.txt` and `.env.example`. I also
+added our Phase 2 MySQL schema to the project, so everyone built their page on
+the same structure.
+
+I worked on the Users page. Users can see all users, add a new user, edit a
+user's name and email, and delete a user. The page shows an error if the email
+is already used by someone else, and it does not delete a user who still has
+listings, offers or favorites.
+
 ### Arda Koçulu (Cars and Listing Questions)
 
 I worked on the Cars page and the MongoDB part of the project.
@@ -86,6 +98,20 @@ are stored in an array inside the question document. Questions can be searched
 by keyword, filtered by listing and status, edited, marked as resolved and
 deleted. I also wrote `db/mongo/seed.py`, which loads sample questions using
 the listing and user IDs from the MySQL data.
+
+### Yiğit Turan (Listings)
+
+I worked on the Listings page. Users can create, edit and delete listings, and
+search them and filter them by brand, status and price range. Each listing has
+a detail page with the seller's information and the listing's photos, where
+users can add and delete photos. I made sure that a car cannot have two active
+listings at the same time, that a sold listing cannot become active again and
+that the price, mileage and listing date are valid. A listing that has offers
+or a sale cannot be deleted. When a listing is deleted, its photos are deleted
+too, and its questions are removed from MongoDB.
+
+I also wrote `db/mysql/seed.sql`, the sample data for all MySQL tables. It can
+be run again at any time to reset the data.
 
 ### Simay Otlaca (Offers & Sales)
 
