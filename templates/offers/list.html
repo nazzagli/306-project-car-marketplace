@@ -1,128 +1,109 @@
 {% extends "base.html" %}
+{% from "vehicle.html" import vehicle %}
 
 {% block title %}Offers &amp; Sales | Car Marketplace{% endblock %}
 
 {% block content %}
-  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-    <div>
-      <h1 class="mb-1">Offers &amp; Sales</h1>
-      <p class="text-muted mb-0">Manage buyer offers and review completed sales.</p>
-    </div>
-    <a href="{{ url_for('offers.create_offer') }}" class="btn btn-primary">+ New offer</a>
-  </div>
-
-  <form method="get" class="row g-2 mb-3" role="search">
-    <div class="col-md-4">
+  <h1>Offers &amp; Sales</h1>
+  {% include 'offers/form.html' %}
+  {% set filters = dict(q=search or none, listing_id=listing_id, status=status or none) %}
+  <section class="card card-body records">
+    <h2>Existing offers</h2>
+    <form method="get" action="{{ url_for('offers.list_offers') }}" class="filters" role="search">
       <input type="search" name="q" class="form-control" placeholder="Search by buyer or car"
              aria-label="Search by buyer or car" value="{{ search }}">
-    </div>
-    <div class="col-md-3">
       <select name="listing_id" class="form-select" aria-label="Listing">
         <option value="">All listings</option>
-        {% for listing in listings %}
-          <option value="{{ listing.listing_id }}" {% if listing.listing_id == listing_id %}selected{% endif %}>
-            #{{ listing.listing_id }} · {{ listing.brand }} {{ listing.model }}
+        {% for item in listings %}
+          <option value="{{ item.listing_id }}" {% if item.listing_id == listing_id %}selected{% endif %}>
+            #{{ item.listing_id }} · {{ item.brand }} {{ item.model }}
           </option>
         {% endfor %}
       </select>
-    </div>
-    <div class="col-md-2">
       <select name="status" class="form-select" aria-label="Status">
         <option value="">All statuses</option>
         {% for item in statuses %}
           <option value="{{ item }}" {% if item == status %}selected{% endif %}>{{ item|capitalize }}</option>
         {% endfor %}
       </select>
-    </div>
-    <div class="col-md-3 d-flex gap-2">
-      <button class="btn btn-outline-primary flex-fill">Search</button>
-      <a href="{{ url_for('offers.list_offers') }}" class="btn btn-outline-secondary">Clear</a>
-    </div>
-  </form>
+      <button class="btn btn-dark">Search</button>
+      {% if search or status or listing_id %}<a class="reset" href="{{ url_for('offers.list_offers') }}">Clear</a>{% endif %}
+    </form>
 
-  {% set colors = {'pending':'warning', 'accepted':'success', 'rejected':'danger', 'withdrawn':'secondary'} %}
-  <style>
-    @media (max-width: 767px) {
-      .offers, .offers tbody { display: block; }
-      .offers thead { display: none; }
-      .offers tr { display: flex; flex-wrap: wrap; padding: .75rem; border-bottom: 1px solid var(--bs-border-color); }
-      .offers tr:last-child { border-bottom: 0; }
-      .offers td { width: 50%; padding: .375rem !important; border: 0; }
-      .offers td:nth-child(even) { text-align: right; }
-      .offers td:last-child { width: 100%; }
-    }
-  </style>
-  <div class="table-responsive border rounded">
-    <table class="table table-hover align-middle mb-0 offers">
-      <thead class="table-light">
-        <tr>
-          <th class="ps-3">Listing</th><th>Buyer</th><th>Offer</th>
-          <th>Status</th><th class="text-end pe-3">Actions</th>
-        </tr>
+    <table class="table align-middle offers">
+      <thead>
+        <tr><th>Listing</th><th>Buyer</th><th class="number">Offer</th><th>Status</th><th class="text-end">Actions</th></tr>
       </thead>
       <tbody>
         {% for offer in offers %}
           <tr>
-            <td class="ps-3 py-3">
-              <strong>{{ offer.brand }} {{ offer.model }}</strong>
-              <div class="small text-muted">#{{ offer.listing_id }}{% if offer.year %} · {{ offer.year }}{% endif %}</div>
-            </td>
             <td>
-              {{ offer.buyer }}
-              <div class="small text-muted">{{ offer.offer_date.strftime('%d.%m.%Y') }}</div>
+              <div class="offer-car">
+                {{ vehicle(offer) }}
+                <div>
+                  <a class="name" href="{{ url_for('listings.listing_detail', listing_id=offer.listing_id) }}">{{ offer.brand }} {{ offer.model }}</a>
+                  <small>{% if offer.year %}{{ offer.year }} · {% endif %}Listing #{{ offer.listing_id }}</small>
+                </div>
+              </div>
             </td>
-            <td class="text-nowrap">
+            <td>{{ offer.buyer }}<small>{{ offer.offer_date.strftime('%d %b %Y') }}</small></td>
+            <td class="number">
               <strong>₺{{ "{:,}".format(offer.amount) }}</strong>
-              <div class="small text-muted">Asking ₺{{ "{:,}".format(offer.asking_price) }}</div>
-            </td>
-            <td>
-              <span class="badge text-bg-{{ colors[offer.status] }}">{{ offer.status|capitalize }}</span>
-              {% if offer.winning_offer == offer.offer_id %}
-                <div class="small text-muted mt-1">Sold {{ offer.sale_date.strftime('%d.%m.%Y') }}</div>
-              {% elif offer.status == 'pending' and (offer.transaction_id or offer.listing_status != 'active') %}
-                <div class="small text-muted mt-1">{{ 'Sold' if offer.transaction_id else 'Listing removed' }}</div>
+              <small>Asking ₺{{ "{:,}".format(offer.asking_price) }}</small>
+              {% if offer.status == 'pending' and offer.listing_status == 'active' and not offer.transaction_id %}
+                <details class="edit-amount">
+                  <summary>Edit amount</summary>
+                  <form method="post" action="{{ url_for('offers.edit_offer', offer_id=offer.offer_id, **filters) }}">
+                    <input type="hidden" name="previous_amount" value="{{ offer.amount }}">
+                    <input type="number" class="form-control form-control-sm my-2" value="{{ offer.amount }}"
+                           aria-label="New amount for offer #{{ offer.offer_id }}" name="amount" min="1" max="2147483647" required>
+                    <button class="btn btn-sm btn-primary">Update</button>
+                  </form>
+                </details>
               {% endif %}
             </td>
-            <td class="text-end pe-3">
-              <div class="d-flex flex-wrap gap-1 justify-content-end align-items-center">
+            <td>
+              <span class="status {{ offer.status }}">{{ offer.status|capitalize }}</span>
+              {% if offer.winning_offer == offer.offer_id %}
+                <small>Sold {{ offer.sale_date.strftime('%d %b') }}</small>
+              {% elif offer.status == 'pending' and (offer.transaction_id or offer.listing_status != 'active') %}
+                <small>{{ 'Already sold' if offer.transaction_id else 'Listing removed' }}</small>
+              {% endif %}
+            </td>
+            <td>
+              <div class="offer-actions">
                 {% if offer.status == 'pending' %}
-                  <form method="post" action="{{ url_for('offers.update_status', offer_id=offer.offer_id) }}"
-                        class="d-flex gap-1">
+                  <form method="post" action="{{ url_for('offers.update_status', offer_id=offer.offer_id, **filters) }}">
+                    <input type="hidden" name="previous_amount" value="{{ offer.amount }}">
                     {% if not offer.transaction_id and offer.listing_status == 'active' %}
-                      <button name="status" value="accepted" class="btn btn-sm btn-success"
+                      <button name="status" value="accepted" class="accept"
                               onclick="return confirm('Accept offer #{{ offer.offer_id }} for ₺{{ '{:,}'.format(offer.amount) }} and record the sale?')">Accept</button>
                     {% endif %}
-                    <button name="status" value="rejected" class="btn btn-sm btn-outline-secondary">Reject</button>
-                    <button name="status" value="withdrawn" class="btn btn-sm btn-outline-secondary">Withdraw</button>
+                    <button name="status" value="rejected">Reject</button>
+                    <button name="status" value="withdrawn">Withdraw</button>
                   </form>
                 {% endif %}
                 {% if offer.winning_offer == offer.offer_id %}
-                  {% if offer.rating %}
-                    <span class="small me-2"><span class="text-warning" aria-hidden="true">★</span> {{ offer.rating }}/5</span>
-                  {% endif %}
-                  <a class="btn btn-sm btn-outline-primary"
-                     href="{{ url_for('offers.review_sale', transaction_id=offer.transaction_id) }}">
+                  {% if offer.rating %}<strong class="rating">★ {{ offer.rating }}/5</strong>{% endif %}
+                  <a class="plain-link" href="{{ url_for('offers.review_sale', transaction_id=offer.transaction_id) }}">
                     {{ 'Edit review' if offer.rating else 'Add review' }}
                   </a>
                 {% elif offer.status != 'accepted' %}
-                  <form method="post" action="{{ url_for('offers.delete_offer', offer_id=offer.offer_id) }}"
+                  <form method="post" action="{{ url_for('offers.delete_offer', offer_id=offer.offer_id, **filters) }}"
                         onsubmit="return confirm('Delete offer #{{ offer.offer_id }} for listing #{{ offer.listing_id }}?')">
-                    <button class="btn btn-sm btn-outline-danger">Delete</button>
+                    <button class="remove" aria-label="Delete offer #{{ offer.offer_id }}">Delete</button>
                   </form>
                 {% endif %}
               </div>
               {% if offer.winning_offer == offer.offer_id and offer.comment %}
-                <div class="small text-muted text-break mt-1">{{ offer.comment }}</div>
+                <small class="review-note">{{ offer.comment }}</small>
               {% endif %}
             </td>
           </tr>
         {% else %}
-          <tr><td colspan="5" class="text-muted text-center py-5">
-            {{ 'No offers match your search.' if search or listing_id or status else 'No offers yet.' }}
-          </td></tr>
+          <tr><td class="empty" colspan="5">{{ 'No offers match your search.' if search or listing_id or status else 'No offers yet.' }}</td></tr>
         {% endfor %}
       </tbody>
     </table>
-  </div>
-  <p class="small text-muted mt-2">{{ offers|length }} offer{{ '' if offers|length == 1 else 's' }}</p>
+  </section>
 {% endblock %}

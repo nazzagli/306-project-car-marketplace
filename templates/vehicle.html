@@ -1,0 +1,38 @@
+{# Small catalogue drawings for listings without a photo. #}
+{% macro vehicle(car) %}
+  {% set paint = ['#8a998b', '#618aa5', '#a8afb6', '#c95139', '#c89a55', '#466575'][car.listing_id % 6] %}
+  {% set compact = car.model|lower in ['golf', 'polo', 'clio', 'corsa', 'i20', 'yaris', 'fiesta', 'micra', '208', 'swift', 'ibiza', 'cooper'] %}
+  <svg class="vehicle" viewBox="0 0 220 88" fill="none" aria-hidden="true">
+    <ellipse cx="110" cy="75" rx="101" ry="3" fill="#152434" opacity=".11"/>
+    <g stroke="#23303b" stroke-width="1.5" stroke-linejoin="round">
+      {% if compact %}
+        <path fill="{{ paint }}" d="M16 61V43l8-8 8-19-3-3q34-5 79-1 11 1 21 8l25 16 32 6q17 4 19 12l1 9-8 3H27Z"/>
+        <path fill="#273640" d="m34 36 6-18q32-4 67-1 10 1 19 7l18 12Z"/>
+        <path fill="#c8d8da" stroke="none" d="m41 34 4-14 34-2-1 16Zm45 0 1-16 21 1q9 1 15 6l15 9Z"/>
+        <path d="M52 18 50 35m31 0-1 25m54-23 3 10-2 13H71" opacity=".6"/>
+        <path d="M19 40h16l-4 8H17Z" fill="#b92d21"/>
+      {% else %}
+        <path fill="{{ paint }}" d="M7 60V42l4-7 32-3 26-15q7-4 20-4h36q11 0 21 7l24 16 28 6q11 2 14 12v9l-9 3H20L8 63Z"/>
+        <path fill="#273640" d="m48 34 25-15q5-2 15-2h35q11 0 20 6l18 12Z"/>
+        <path fill="#c8d8da" stroke="none" d="m59 32 17-11 26-2-1 14Zm49 1 1-14 16 1q9 0 17 6l12 7Z"/>
+        <path d="M74 20 67 33l-2 10 10 17h72l3-14-3-10m-43-1-1 25" opacity=".6"/>
+        <path d="M8 39h21l-4 7H7Z" fill="#bc3328"/>
+      {% endif %}
+      <path d="M35 39h119l30 5" stroke="#fff" stroke-width="2" opacity=".57"/>
+      <path d="M32 53h152" opacity=".3"/>
+      <path d="M67 64h89M20 62l-8-2m183 3 12-2" stroke-width="4"/>
+      <path d="M68 42h8m36 0h8" stroke-linecap="round" stroke-width="2"/>
+      <path d="M142 37q-7-10 5-7l6 5Z" fill="{{ paint }}"/>
+      <path d="m186 45 14 2 5 5-14-1Z" fill="#fff7d1"/>
+      {% for x in [47, 175] %}
+        <g transform="translate({{ x }},60)">
+          <path d="M-18 6a19 19 0 1 1 36 0" fill="#202932"/>
+          <circle r="15" fill="#29323a" stroke="#131a20" stroke-width="2"/>
+          <circle r="10.5" fill="#c2c9ce"/>
+          <circle r="7.5" stroke="#4f5a64" stroke-width="4" stroke-dasharray="3 3.73"/>
+          <circle r="2.4" fill="#707a82"/>
+        </g>
+      {% endfor %}
+    </g>
+  </svg>
+{% endmacro %}

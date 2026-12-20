@@ -1,68 +1,54 @@
 {% extends "base.html" %}
-
 {% block title %}Cars | Car Marketplace{% endblock %}
 
 {% block content %}
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <div>
-      <h1 class="mb-0">Cars</h1>
-      <p class="text-muted mb-0">Every car in the system and its inspection reports.</p>
-    </div>
+  <div class="page-title">
+    <h1>Cars</h1>
     <a href="{{ url_for('cars.create_car') }}" class="btn btn-primary">+ New car</a>
   </div>
-
-  <form method="get" class="row g-2 mb-3">
-    <div class="col-md-4">
-      <input name="q" class="form-control" placeholder="Search by model or VIN" value="{{ search }}">
-    </div>
-    <div class="col-md-3">
-      <select name="brand" class="form-select">
-        <option value="">All brands</option>
-        {% for b in brands %}
-          <option value="{{ b }}" {% if b == brand %}selected{% endif %}>{{ b }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="col-md-2">
-      <select name="year" class="form-select">
-        <option value="">All years</option>
-        {% for y in years %}
-          <option value="{{ y }}" {% if y|string == year %}selected{% endif %}>{{ y }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="col-md-3">
-      <button class="btn btn-outline-primary">Search</button>
-      <a href="{{ url_for('cars.list_cars') }}" class="btn btn-outline-secondary">Clear</a>
-    </div>
+  <form method="get" class="filters" role="search">
+    <input type="search" name="q" class="form-control" aria-label="Model or VIN" placeholder="Search by model or VIN" value="{{ search }}">
+    <select name="brand" class="form-select" aria-label="Brand">
+      <option value="">All brands</option>
+      {% for b in brands %}
+        <option value="{{ b }}" {% if b == brand %}selected{% endif %}>{{ b }}</option>
+      {% endfor %}
+    </select>
+    <select name="year" class="form-select" aria-label="Year">
+      <option value="">All years</option>
+      {% for y in years %}
+        <option value="{{ y }}" {% if y|string == year %}selected{% endif %}>{{ y }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-dark">Search</button>
+    {% if search or brand or year %}<a class="reset" href="{{ url_for('cars.list_cars') }}">Clear</a>{% endif %}
   </form>
-
-  <table class="table table-hover align-middle">
-    <thead class="table-light">
-      <tr><th>VIN</th><th>Brand</th><th>Model</th><th>Year</th><th>Reports</th><th>Listings</th><th></th></tr>
+  <table class="table directory">
+    <thead>
+      <tr><th>Car</th><th>VIN</th><th>Inspections</th><th>Listings</th><th class="text-end">Actions</th></tr>
     </thead>
     <tbody>
       {% for car in cars %}
         <tr>
+          <td>
+            <a class="name" href="{{ url_for('cars.car_detail', vin=car.vin) }}">{{ car.brand }} {{ car.model }}</a>
+            <small>{{ car.year or 'Year unknown' }}</small>
+          </td>
           <td><a href="{{ url_for('cars.car_detail', vin=car.vin) }}"><code>{{ car.vin }}</code></a></td>
-          <td>{{ car.brand }}</td>
-          <td>{{ car.model }}</td>
-          <td>{{ car.year or '-' }}</td>
-          <td><span class="badge text-bg-info">{{ car.report_count }}</span></td>
-          <td><span class="badge text-bg-secondary">{{ car.listing_count }}</span></td>
+          <td><span class="d-md-none">Inspections </span>{{ car.report_count }}</td>
+          <td><span class="d-md-none">Listings </span>{{ car.listing_count }}</td>
           <td class="text-end text-nowrap">
             <a href="{{ url_for('cars.car_detail', vin=car.vin) }}" class="btn btn-sm btn-outline-secondary">Details</a>
             <a href="{{ url_for('cars.edit_car', vin=car.vin) }}" class="btn btn-sm btn-outline-primary">Edit</a>
             <form method="post" action="{{ url_for('cars.delete_car', vin=car.vin) }}" class="d-inline"
-                  onsubmit="return confirm('Delete {{ car.brand }} {{ car.model }} ({{ car.vin }})? Its inspection reports will be deleted too.');">
+                  onsubmit="return confirm('Delete the car with VIN {{ car.vin }} and its inspection reports?');">
               <button class="btn btn-sm btn-outline-danger">Delete</button>
             </form>
           </td>
         </tr>
       {% else %}
-        <tr><td colspan="7" class="text-center text-muted">No cars match your search.</td></tr>
+        <tr><td colspan="5" class="empty">No cars match your search.</td></tr>
       {% endfor %}
     </tbody>
   </table>
-  <p class="text-muted small">Showing {{ cars|length }} car(s).</p>
 {% endblock %}

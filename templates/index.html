@@ -1,6 +1,48 @@
 {% extends "base.html" %}
-
+{% from "vehicle.html" import vehicle %}
+{% block title %}Cars for sale | Car Marketplace{% endblock %}
 {% block content %}
-  <h1>Second-hand Car Marketplace</h1>
-  <p class="lead">CS306 Group 75. Pick a page from the menu above.</p>
+  <div class="page-title">
+    <h1>Cars for sale</h1>
+    <a class="plain-link" href="{{ url_for('cars.list_cars') }}">All cars &rarr;</a>
+  </div>
+
+  <form method="get" class="filters" role="search">
+    <input type="search" class="form-control" name="q" placeholder="Make, model, year or seller"
+           aria-label="Make, model, year or seller" value="{{ search }}">
+    <select name="sort" class="form-select" aria-label="Sort listings">
+      <option value="newest">Newest first</option>
+      <option value="price" {% if sort == 'price' %}selected{% endif %}>Lowest price</option>
+      <option value="mileage" {% if sort == 'mileage' %}selected{% endif %}>Lowest mileage</option>
+    </select>
+    <button class="btn btn-dark">Search</button>
+    {% if search or sort != 'newest' %}<a class="reset" href="{{ url_for('index') }}">Clear</a>{% endif %}
+  </form>
+
+  <ul class="inventory list-unstyled">
+    {% for item in listings %}
+      <li>
+        <a class="car-link" href="{{ url_for('listings.listing_detail', listing_id=item.listing_id) }}">
+          <div class="car-art">
+            {{ vehicle(item) }}
+            {% if item.photo and item.photo.startswith(('https://','http://')) %}
+              <img src="{{ item.photo }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+            {% endif %}
+          </div>
+          <div>
+            <h2>{{ item.brand }} {{ item.model }}</h2>
+            <span>{{ item.year or 'Year unknown' }}{% if item.mileage is not none %} · {{ "{:,}".format(item.mileage) }} km{% endif %}</span>
+          </div>
+        </a>
+        <div class="seller">{{ item.seller }}<small>Listed {{ item.listed_date.strftime('%d %b %Y') }}</small></div>
+        <strong class="price">₺{{ "{:,}".format(item.asking_price) }}</strong>
+        <div class="listing-actions">
+          <a class="btn btn-outline-primary" href="{{ url_for('offers.create_offer', listing_id=item.listing_id) }}">Make offer</a>
+          <a class="plain-link" href="{{ url_for('questions.list_questions', listing_id=item.listing_id) }}">Questions</a>
+        </div>
+      </li>
+    {% else %}
+      <li class="empty">No cars {{ 'match your search.' if search else 'are listed for sale.' }}</li>
+    {% endfor %}
+  </ul>
 {% endblock %}

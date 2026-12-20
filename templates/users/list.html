@@ -1,21 +1,25 @@
 {% extends "base.html" %}
+{% block title %}Users | Car Marketplace{% endblock %}
 
 {% block content %}
-  <h1>Users</h1>
-
-  <table class="table">
+  <div class="page-title">
+    <h1>Users</h1>
+    <a href="{{ url_for('users.create_user') }}" class="btn btn-primary">+ New user</a>
+  </div>
+  <table class="table directory users">
     <thead>
- <tr><th>ID</th><th>Name</th><th>Email</th><th></th></tr>    </thead>
+      <tr><th>ID</th><th>Name</th><th>Email</th><th class="text-end">Actions</th></tr>
+    </thead>
     <tbody>
       {% for user in users %}
         <tr>
           <td>{{ user.user_id }}</td>
-          <td>{{ user.name }}</td>
+          <td><strong>{{ user.name }}</strong></td>
           <td>{{ user.email }}</td>
-          <td>
+          <td class="text-end text-nowrap">
             <a href="{{ url_for('users.edit_user', user_id=user.user_id) }}" class="btn btn-sm btn-outline-primary">Edit</a>
             <form method="post" action="{{ url_for('users.delete_user', user_id=user.user_id) }}" class="d-inline"
-                  onsubmit="return confirm('Delete this user?');">
+                  onsubmit="return confirm('Delete user #{{ user.user_id }}?');">
               <button class="btn btn-sm btn-outline-danger">Delete</button>
             </form>
           </td>
@@ -26,6 +30,4 @@
     </tbody>
   </table>
 
-  <a href="{{ url_for('users.create_user') }}" class="btn btn-primary mb-3">New user</a>
 {% endblock %}
-

@@ -34,7 +34,8 @@
                 <div class="col">
                   <div class="border rounded overflow-hidden">
                     <div class="ratio ratio-4x3 bg-body-tertiary">
-                      <img src="{{ p.image_url }}" alt="Photo {{ p.photo_no }}" class="object-fit-cover"
+                      <span class="d-flex justify-content-center align-items-center small text-muted">Photo unavailable</span>
+                      <img referrerpolicy="no-referrer" src="{{ p.image_url }}" alt="Photo {{ p.photo_no }}" class="object-fit-cover"
                            loading="lazy" onerror="this.style.display='none'">
                     </div>
                     <div class="d-flex justify-content-between align-items-center px-2 py-1 small">
@@ -72,7 +73,7 @@
     <div class="col-lg-4">
       <div class="card shadow-sm mb-3">
         <div class="card-body">
-          <div class="fs-3 fw-semibold text-primary mb-3">{{ "{:,}".format(listing.asking_price) }} TL</div>
+          <div class="fs-3 fw-semibold mb-3">{{ "{:,}".format(listing.asking_price) }} TL</div>
           <dl class="row small mb-0">
             <dt class="col-5 text-muted fw-normal">Mileage</dt>
             <dd class="col-7">{{ "{:,}".format(listing.mileage) ~ ' km' if listing.mileage is not none else '-' }}</dd>
@@ -102,7 +103,10 @@
           {% if activity.offers or activity.sales %}
             <div class="text-muted mt-1">A listing with offers or a sale cannot be deleted. Set its status to removed instead.</div>
           {% endif %}
-          <a href="{{ url_for('questions.list_questions', listing_id=listing.listing_id) }}" class="d-inline-block mt-2">Questions about this listing</a>
+          <div class="d-flex gap-3 mt-2">
+            <a href="{{ url_for('offers.list_offers', listing_id=listing.listing_id) }}">Offers &amp; Sales</a>
+            <a href="{{ url_for('questions.list_questions', listing_id=listing.listing_id) }}">Questions about this listing</a>
+          </div>
         </div>
       </div>
     </div>
