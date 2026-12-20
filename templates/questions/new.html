@@ -1,0 +1,36 @@
+<section class="card card-body mb-4">
+  <h2>Ask a question</h2>
+  {% if users and listings.values()|selectattr('status', 'equalto', 'active')|list %}
+    <form action="{{ url_for('questions.create_question') }}" method="post">
+      <div class="row g-3 mb-3">
+        <div class="col-sm-7">
+          <label class="form-label" for="listing">Listing</label>
+          <select id="listing" name="listing_id" class="form-select" required>
+            <option value="">Choose a car</option>
+            {% for id, l in listings.items() if l.status == 'active' %}
+              <option value="{{ id }}" {% if form.get('listing_id', listing_id)|string == id|string %}selected{% endif %}>
+                #{{ id }} · {{ l.brand }} {{ l.model }} {{ l.year or '' }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-sm-5">
+          <label class="form-label" for="asker">Asked by</label>
+          <select id="asker" name="asker_id" class="form-select" required>
+            <option value="">Choose a user</option>
+            {% for id, name in users.items() %}
+              <option value="{{ id }}" {% if form.get('asker_id') == id|string %}selected{% endif %}>{{ name }} (#{{ id }})</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <label class="form-label" for="question">Question</label>
+      <textarea name="question" id="question" rows="2" class="form-control" minlength="5" maxlength="500"
+                placeholder="What would you like to know about the car?" required>{{ form.get('question', '') }}</textarea>
+      <div class="form-text mb-3">Between 5 and 500 characters.</div>
+      <button class="btn btn-primary">Post question</button>
+    </form>
+  {% else %}
+    <p class="mb-0">You need an active listing and a user to ask a question.</p>
+  {% endif %}
+</section>

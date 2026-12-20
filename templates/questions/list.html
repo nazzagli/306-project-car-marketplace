@@ -1,64 +1,77 @@
 {% extends "base.html" %}
-
 {% block title %}Listing questions | Car Marketplace{% endblock %}
 
 {% block content %}
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <div>
-      <h1 class="mb-0">Listing questions</h1>
-      <p class="text-muted mb-0">Questions buyers ask about listings, with their answers. Stored in MongoDB.</p>
-    </div>
-    <a href="{{ url_for('questions.create_question') }}" class="btn btn-primary">+ Ask a question</a>
-  </div>
-
-  <form method="get" class="row g-2 mb-3">
-    <div class="col-md-4">
-      <input name="q" class="form-control" placeholder="Search in questions and answers" value="{{ search }}">
-    </div>
-    <div class="col-md-3">
-      <select name="listing_id" class="form-select">
+  <h1>Listing questions</h1>
+  {% include 'questions/new.html' %}
+  {% set filters = dict(source='list', q=search or none, listing_id=listing_id, status=status or none) %}
+  <section class="card card-body records">
+    <h2>Existing questions</h2>
+    <form method="get" action="{{ url_for('questions.list_questions') }}" class="filters" role="search">
+      <input type="search" name="q" class="form-control" aria-label="Questions and answers" placeholder="Search questions and answers" value="{{ search }}">
+      <select name="listing_id" class="form-select" aria-label="Listing">
         <option value="">All listings</option>
-        {% for id, l in listings.items() %}
-          <option value="{{ id }}" {% if id == listing_id %}selected{% endif %}>#{{ id }} {{ l.brand }} {{ l.model }}</option>
+        {% for id, item in listings.items() %}
+          <option value="{{ id }}" {% if id == listing_id %}selected{% endif %}>#{{ id }} · {{ item.brand }} {{ item.model }}</option>
         {% endfor %}
       </select>
-    </div>
-    <div class="col-md-2">
-      <select name="status" class="form-select">
-        <option value="">Any status</option>
+      <select name="status" class="form-select" aria-label="Status">
+        <option value="">All statuses</option>
         <option value="open" {% if status == 'open' %}selected{% endif %}>Open</option>
         <option value="resolved" {% if status == 'resolved' %}selected{% endif %}>Resolved</option>
       </select>
-    </div>
-    <div class="col-md-3">
-      <button class="btn btn-outline-primary">Search</button>
-      <a href="{{ url_for('questions.list_questions') }}" class="btn btn-outline-secondary">Clear</a>
-    </div>
-  </form>
-
-  {% for q in questions %}
-    {% set l = listings.get(q.listing_id) %}
-    <div class="card shadow-sm mb-3">
-      <div class="card-body">
-        <div class="d-flex justify-content-between">
-          <div>
-            <span class="badge text-bg-light border">Listing #{{ q.listing_id }}{% if l %} &middot; {{ l.brand }} {{ l.model }}{% endif %}</span>
-            {% if q.is_resolved %}
-              <span class="badge text-bg-success">Resolved</span>
-            {% else %}
-              <span class="badge text-bg-warning">Open</span>
-            {% endif %}
+      <button class="btn btn-dark">Search</button>
+      {% if search or listing_id or status %}<a class="reset" href="{{ url_for('questions.list_questions') }}">Clear</a>{% endif %}
+    </form>
+    <ul class="questions list-unstyled mb-0">
+      {% for q in questions %}
+        {% set car = listings.get(q.listing_id) %}
+        <li>
+          <div class="question-body">
+            <small>
+              {% if car %}<a href="{{ url_for('listings.listing_detail', listing_id=q.listing_id) }}">#{{ q.listing_id }} · {{ car.brand }} {{ car.model }}</a>{% else %}Listing #{{ q.listing_id }}{% endif %}
+              · {{ users.get(q.asker_id, 'User #' ~ q.asker_id) }} · {{ q.created_at.strftime('%d %b %Y, %H:%M') }}
+            </small>
+            <h3><a class="name" href="{{ url_for('questions.question_detail', question_id=q._id) }}">{{ q.question }}</a></h3>
+            <div class="d-flex align-items-center gap-3">
+              <span class="status {{ 'accepted' if q.is_resolved else 'pending' }}">{{ 'Resolved' if q.is_resolved else 'Open' }}</span>
+              <a href="{{ url_for('questions.question_detail', question_id=q._id) }}">{{ q.answers|length }} answer{{ '' if q.answers|length == 1 else 's' }} · Reply</a>
+            </div>
           </div>
-          <small class="text-muted">{{ q.created_at.strftime('%d.%m.%Y %H:%M') }}</small>
-        </div>
-        <h5 class="mt-2 mb-1">
-          <a href="{{ url_for('questions.question_detail', question_id=q._id) }}" class="text-decoration-none">{{ q.question }}</a>
-        </h5>
-        <small class="text-muted">Asked by {{ users.get(q.asker_id, 'user #' ~ q.asker_id) }} &middot; {{ q.answers|length }} answer(s)</small>
-      </div>
-    </div>
-  {% else %}
-    <div class="alert alert-light border text-center">No questions match your search.</div>
-  {% endfor %}
-  <p class="text-muted small">Showing {{ questions|length }} question(s).</p>
+          <div class="question-actions">
+            <form method="post" action="{{ url_for('questions.toggle_resolved', question_id=q._id, **filters) }}">
+              <button class="btn btn-sm btn-outline-secondary">{{ 'Reopen' if q.is_resolved else 'Resolve' }}</button>
+            </form>
+            <a href="{{ url_for('questions.edit_question', question_id=q._id, **filters) }}"
+               aria-expanded="false" aria-controls="question-{{ q._id }}" class="btn btn-sm btn-outline-primary">Edit</a>
+            <form method="post" action="{{ url_for('questions.delete_question', question_id=q._id, **filters) }}"
+                  onsubmit="return confirm('Delete this question and all its answers?')">
+              <button class="btn btn-sm btn-outline-danger">Delete</button>
+            </form>
+          </div>
+          <form id="question-{{ q._id }}" class="edit-question" hidden method="post" action="{{ url_for('questions.edit_question', question_id=q._id, **filters) }}">
+            <label class="form-label" for="edit-{{ q._id }}">Edit question</label>
+            <textarea id="edit-{{ q._id }}" name="question" rows="2" class="form-control mb-2"
+                      required minlength="5" maxlength="500">{{ q.question }}</textarea>
+            <button class="btn btn-sm btn-primary">Update</button>
+          </form>
+        </li>
+      {% else %}
+        <li class="empty">{{ 'No questions match your search.' if search or listing_id or status else 'No questions yet.' }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  <script>
+    for (const link of document.querySelectorAll('.question-actions a')) {
+      link.addEventListener('click', function (event) {
+        event.preventDefault();
+        const form = document.getElementById(link.getAttribute('aria-controls'));
+        form.hidden = !form.hidden;
+        link.setAttribute('aria-expanded', String(!form.hidden));
+        link.textContent = form.hidden ? 'Edit' : 'Cancel';
+        if (form.hidden) form.reset();
+        else form.querySelector('textarea').focus();
+      });
+    }
+  </script>
 {% endblock %}

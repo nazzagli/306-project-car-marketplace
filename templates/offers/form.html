@@ -1,53 +1,46 @@
-{% extends "base.html" %}
-
-{% block title %}New offer | Car Marketplace{% endblock %}
-
-{% block content %}
-  <h1 class="mb-3">New offer</h1>
-  {% if listings and buyers %}
-    <form method="post" class="card card-body col-lg-7 shadow-sm p-4">
-      <div class="mb-3">
-        <label class="form-label" for="listing">Listing</label>
-        <select id="listing" name="listing_id" class="form-select" required>
-          <option value="">Select an active listing</option>
-          {% for item in listings %}
-            <option value="{{ item.listing_id }}" data-seller="{{ item.seller_id }}"
-                    {% if request.form.get('listing_id') == item.listing_id|string %}selected{% endif %}>
-              #{{ item.listing_id }} · {{ item.brand }} {{ item.model }} · ₺{{ "{:,}".format(item.asking_price) }} · {{ item.seller }}
-            </option>
-          {% endfor %}
-        </select>
-        <div class="form-text">Each listing shows the asking price and seller.</div>
-      </div>
-      <div class="mb-3">
-        <label class="form-label" for="buyer">Buyer</label>
-        <select id="buyer" name="buyer_id" class="form-select" required>
-          <option value="">Select a buyer</option>
-          {% for buyer in buyers %}
-            <option value="{{ buyer.user_id }}" {% if request.form.get('buyer_id') == buyer.user_id|string %}selected{% endif %}>
-              {{ buyer.name }} (#{{ buyer.user_id }})
-            </option>
-          {% endfor %}
-        </select>
-      </div>
-      <div class="mb-4">
-        <label class="form-label" for="amount">Offer amount</label>
-        <div class="input-group">
-          <span class="input-group-text">₺</span>
+<section class="card card-body mb-4" id="new-offer">
+  <h2>Make an offer</h2>
+  {% if available and buyers %}
+    <form method="post" action="{{ url_for('offers.create_offer') }}">
+      <div class="row g-3 align-items-end">
+        <div class="col-lg-5">
+          <label class="form-label" for="listing">Listing</label>
+          <select id="listing" name="listing_id" class="form-select" required>
+            <option value="">Choose a car</option>
+            {% for item in available %}
+              <option value="{{ item.listing_id }}" data-seller="{{ item.seller_id }}" data-owner="{{ item.seller }}"
+                      {% if request.form.get('listing_id', listing_id)|string == item.listing_id|string %}selected{% endif %}>
+                #{{ item.listing_id }} · {{ item.brand }} {{ item.model }} · ₺{{ "{:,}".format(item.asking_price) }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <label class="form-label" for="buyer">Buyer</label>
+          <select id="buyer" name="buyer_id" class="form-select" required>
+            <option value="">Choose a buyer</option>
+            {% for buyer in buyers %}
+              <option value="{{ buyer.user_id }}" {% if request.form.get('buyer_id') == buyer.user_id|string %}selected{% endif %}>
+                {{ buyer.name }} (#{{ buyer.user_id }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-sm-6 col-lg">
+          <label class="form-label" for="amount">Amount (₺)</label>
           <input type="number" class="form-control" min="1" max="2147483647" step="1" required
                  id="amount" name="amount" value="{{ request.form.get('amount', '') }}">
         </div>
+        <div class="col-lg-auto"><button class="btn btn-primary">Add offer</button></div>
       </div>
-      <div>
-        <button class="btn btn-primary">Submit offer</button>
-        <a href="{{ url_for('offers.list_offers') }}" class="btn btn-secondary">Cancel</a>
-      </div>
+      <div class="form-text" id="listing-info" aria-live="polite"></div>
     </form>
     <script>
       const listing = document.getElementById('listing');
       const buyer = document.getElementById('buyer');
       function updateBuyers() {
-        const seller = listing.selectedOptions[0].dataset.seller;
+        const {seller, owner} = listing.selectedOptions[0].dataset;
+        document.getElementById('listing-info').textContent = seller ? 'Listed by ' + owner : '';
         for (const option of buyer.options) {
           option.disabled = option.value === seller;
         }
@@ -57,7 +50,6 @@
       updateBuyers();
     </script>
   {% else %}
-    <p class="alert alert-info">An active, unsold listing and a buyer are required to make an offer.</p>
-    <a href="{{ url_for('offers.list_offers') }}">Back to offers</a>
+    <p class="mb-0">An active listing and a buyer are required to make an offer.</p>
   {% endif %}
-{% endblock %}
+</section>

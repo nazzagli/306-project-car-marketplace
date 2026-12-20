@@ -93,11 +93,19 @@ def list_offers():
         params.append(listing_id)
     offers = query(sql + " ORDER BY o.offer_date DESC, o.offer_id DESC", params)
     listings = query("""
-        SELECT l.listing_id, c.brand, c.model
-        FROM Listing l JOIN Car c ON c.vin = l.vin ORDER BY l.listing_id
+        SELECT l.listing_id, l.seller_id, l.asking_price, c.brand, c.model,
+               s.name AS seller, l.status, t.transaction_id
+        FROM Listing l JOIN Car c ON c.vin = l.vin
+        JOIN AppUser s ON s.user_id = l.seller_id
+        LEFT JOIN Transactions t ON t.listing_id = l.listing_id
+        ORDER BY l.listing_id
     """)
+    available = [item for item in listings
+                 if item["status"] == "active" and item["transaction_id"] is None]
+    buyers = query("SELECT user_id, name FROM AppUser ORDER BY name, user_id")
     return render_template("offers/list.html", offers=offers, listings=listings,
-                           search=search, status=status, statuses=STATUSES, listing_id=listing_id)
+                           available=available, buyers=buyers, search=search,
+                           status=status, statuses=STATUSES, listing_id=listing_id)
 
 
 @bp.route("/new", methods=["GET", "POST"])
@@ -127,19 +135,49 @@ def create_offer():
                 flash("Could not save the offer. Please try again.", "error")
             else:
                 flash("Offer added.")
-                return redirect(url_for("offers.list_offers"))
+                return redirect(url_for("offers.list_offers", listing_id=listing_id))
 
-    listings = query("""
-        SELECT l.listing_id, l.seller_id, l.asking_price, c.brand, c.model,
-               s.name AS seller
-        FROM Listing l JOIN Car c ON c.vin = l.vin
-        JOIN AppUser s ON s.user_id = l.seller_id
-        WHERE l.status = 'active'
-          AND NOT EXISTS (SELECT 1 FROM Transactions t WHERE t.listing_id = l.listing_id)
-        ORDER BY l.listing_id
-    """)
-    buyers = query("SELECT user_id, name FROM AppUser ORDER BY name, user_id")
-    return render_template("offers/form.html", listings=listings, buyers=buyers)
+    return list_offers()
+
+
+def back_to_offers():
+    return redirect(url_for("offers.list_offers", q=request.args.get("q") or None,
+                            listing_id=positive_int(request.args.get("listing_id")),
+                            status=request.args.get("status") or None))
+
+
+def pending_offer(cur, offer_id):
+    cur.execute("SELECT listing_id, buyer_id, amount, status FROM Offer WHERE offer_id = %s FOR UPDATE",
+                (offer_id,))
+    offer = cur.fetchone()
+    if not offer:
+        raise ValueError("Offer not found.")
+    if offer["status"] != "pending":
+        raise ValueError("Only pending offers can be changed.")
+    previous = request.form.get("previous_amount")
+    if previous is not None and positive_int(previous) != offer["amount"]:
+        raise ValueError("The amount changed. Check the new offer before continuing.")
+    return offer
+
+
+@bp.post("/<int:offer_id>/edit")
+def edit_offer(offer_id):
+    amount = positive_int(request.form.get("amount"))
+    if not amount:
+        flash("Enter a whole number between 1 and 2,147,483,647 for the offer.", "error")
+        return back_to_offers()
+    try:
+        with transaction() as cur:
+            offer = pending_offer(cur, offer_id)
+            check_listing(cur, offer["listing_id"], offer["buyer_id"])
+            cur.execute("UPDATE Offer SET amount = %s WHERE offer_id = %s", (amount, offer_id))
+    except ValueError as error:
+        flash(str(error), "error")
+    except Error:
+        flash("Could not update the offer. Please try again.", "error")
+    else:
+        flash("Offer updated.")
+    return back_to_offers()
 
 
 @bp.post("/<int:offer_id>/status")
@@ -147,17 +185,11 @@ def update_status(offer_id):
     status = request.form.get("status")
     if status not in ("accepted", "rejected", "withdrawn"):
         flash("Choose Accept, Reject or Withdraw.", "error")
-        return redirect(url_for("offers.list_offers"))
+        return back_to_offers()
 
     try:
         with transaction() as cur:
-            cur.execute("SELECT listing_id, buyer_id, status FROM Offer WHERE offer_id = %s FOR UPDATE",
-                        (offer_id,))
-            offer = cur.fetchone()
-            if not offer:
-                raise ValueError("Offer not found.")
-            if offer["status"] != "pending":
-                raise ValueError("Only pending offers can change status.")
+            offer = pending_offer(cur, offer_id)
             if status == "accepted":
                 check_listing(cur, offer["listing_id"], offer["buyer_id"])
 
@@ -179,7 +211,7 @@ def update_status(offer_id):
         flash("The status change could not be saved. No changes were made.", "error")
     else:
         flash("Offer accepted and sale recorded." if status == "accepted" else f"Offer {status}.")
-    return redirect(url_for("offers.list_offers"))
+    return back_to_offers()
 
 
 @bp.post("/<int:offer_id>/delete")
@@ -197,7 +229,7 @@ def delete_offer(offer_id):
             flash("Offer deleted.")
         else:
             flash("This offer was already deleted or accepted.", "error")
-    return redirect(url_for("offers.list_offers"))
+    return back_to_offers()
 
 
 @bp.route("/sales/<int:transaction_id>/review", methods=["GET", "POST"])

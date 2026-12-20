@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "vehicle.html" import vehicle %}
 
 {% block title %}Listings | Car Marketplace{% endblock %}
 
@@ -7,7 +8,7 @@
     <div>
       <h1 class="mb-0">Listings</h1>
       <p class="text-muted mb-0">
-        {{ totals.total }} listing(s) &middot;
+        {{ totals.total }} listing{{ '' if totals.total == 1 else 's' }} &middot;
         <span class="text-success">{{ totals.active }} active</span> &middot;
         {{ totals.removed }} removed
       </p>
@@ -61,22 +62,25 @@
       </div>
       <div class="col-12 d-flex gap-2 justify-content-end">
         <a href="{{ url_for('listings.list_listings') }}" class="btn btn-outline-secondary">Clear</a>
-        <button class="btn btn-outline-primary">Search</button>
+        <button class="btn btn-dark">Search</button>
       </div>
     </div>
   </form>
 
   {% if listings %}
-    <p class="text-muted small">Showing {{ listings|length }} listing(s).</p>
+    {% if listings|length != totals.total %}
+      <p class="text-muted small">{{ listings|length }} of {{ totals.total }} listings</p>
+    {% endif %}
     <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
       {% for l in listings %}
         <div class="col">
           <div class="card h-100 shadow-sm {% if l.status == 'removed' %}opacity-75{% endif %}">
             <a href="{{ url_for('listings.listing_detail', listing_id=l.listing_id) }}"
+               aria-label="View listing #{{ l.listing_id }} for {{ l.brand }} {{ l.model }}"
                class="ratio ratio-16x9 bg-body-tertiary rounded-top overflow-hidden d-block">
-              <span class="d-flex align-items-center justify-content-center text-muted small">No photo</span>
+              <span class="d-flex align-items-center justify-content-center px-5" aria-hidden="true">{{ vehicle(l) }}</span>
               {% if l.cover_url %}
-                <img src="{{ l.cover_url }}" alt="{{ l.brand }} {{ l.model }}" class="object-fit-cover"
+                <img src="{{ l.cover_url }}" alt="{{ l.brand }} {{ l.model }}" class="object-fit-cover" referrerpolicy="no-referrer"
                      loading="lazy" onerror="this.style.display='none'">
               {% endif %}
             </a>
@@ -86,10 +90,10 @@
                   <span class="text-muted fw-normal fs-6">{{ l.year or '' }}</span></h5>
                 <span class="badge {{ 'text-bg-success' if l.status == 'active' else 'text-bg-secondary' }}">{{ l.status }}</span>
               </div>
-              <div class="fs-5 fw-semibold text-primary mb-2">{{ "{:,}".format(l.asking_price) }} TL</div>
+              <div class="fs-5 fw-semibold mb-2">{{ "{:,}".format(l.asking_price) }} TL</div>
               <div class="small text-muted">
                 {{ "{:,}".format(l.mileage) ~ ' km' if l.mileage is not none else '- km' }}
-                &middot; Listed {{ l.listed_date }} &middot; {{ l.photo_count }} photo(s)
+                &middot; Listed {{ l.listed_date }} &middot; {{ l.photo_count }} photo{{ '' if l.photo_count == 1 else 's' }}
               </div>
               <div class="small mt-1">
                 {{ l.seller_name }}

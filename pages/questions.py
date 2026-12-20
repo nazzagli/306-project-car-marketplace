@@ -85,49 +85,55 @@ def list_questions():
         listing_id=listing_id,
         status=status,
         search=search,
+        form=request.form,
     )
 
 
 @bp.route("/questions/new", methods=["GET", "POST"])
 def create_question():
+    if request.method == "GET":
+        return list_questions()
     listings = listing_options()
     users = user_options()
 
-    if request.method == "POST":
-        listing_id = to_int(request.form.get("listing_id"))
-        asker_id = to_int(request.form.get("asker_id"))
-        text = request.form.get("question", "").strip()
+    listing_id = to_int(request.form.get("listing_id"))
+    asker_id = to_int(request.form.get("asker_id"))
+    text = request.form.get("question", "").strip()
 
-        errors = []
-        if listing_id not in listings:
-            errors.append("Please choose a listing.")
-        elif listings[listing_id]["status"] != "active":
-            errors.append("Questions can only be asked on active listings.")
-        if asker_id not in users:
-            errors.append("Please choose who is asking.")
-        error = check_text(text, "Question")
-        if error:
-            errors.append(error)
+    errors = []
+    if listing_id not in listings:
+        errors.append("Please choose a listing.")
+    elif listings[listing_id]["status"] != "active":
+        errors.append("Questions can only be asked on active listings.")
+    if asker_id not in users:
+        errors.append("Please choose who is asking.")
+    error = check_text(text, "Question")
+    if error:
+        errors.append(error)
 
-        if errors:
-            for e in errors:
-                flash(e, "error")
-            return render_template("questions/form.html", listings=listings, users=users,
-                                   form=request.form)
+    if errors:
+        for e in errors:
+            flash(e, "error")
+        return list_questions()
 
-        collection().insert_one({
-            "listing_id": listing_id,
-            "asker_id": asker_id,
-            "question": text,
-            "created_at": datetime.now().replace(microsecond=0),
-            "answers": [],
-            "is_resolved": False,
-        })
-        flash("Question posted.")
-        return redirect(url_for("questions.list_questions", listing_id=listing_id))
+    collection().insert_one({
+        "listing_id": listing_id,
+        "asker_id": asker_id,
+        "question": text,
+        "created_at": datetime.now().replace(microsecond=0),
+        "answers": [],
+        "is_resolved": False,
+    })
+    flash("Question posted.")
+    return redirect(url_for("questions.list_questions", listing_id=listing_id))
 
-    return render_template("questions/form.html", listings=listings, users=users,
-                           form={"listing_id": request.args.get("listing_id", "")})
+
+def after_action(question_id=None):
+    if question_id and request.args.get("source") != "list":
+        return redirect(url_for("questions.question_detail", question_id=question_id))
+    return redirect(url_for("questions.list_questions", q=request.args.get("q") or None,
+                            listing_id=to_int(request.args.get("listing_id")),
+                            status=request.args.get("status") or None))
 
 
 @bp.route("/questions/<question_id>")
@@ -154,13 +160,16 @@ def edit_question(question_id):
             flash(error, "error")
             question["question"] = text
             return render_template("questions/form.html", question=question,
-                                   users=user_options(), form={})
-        collection().update_one({"_id": question["_id"]}, {"$set": {"question": text}})
+                                   users=user_options())
+        result = collection().update_one({"_id": question["_id"]}, {"$set": {"question": text}})
+        if not result.matched_count:
+            flash("Question not found.", "error")
+            return after_action()
         flash("Question updated.")
-        return redirect(url_for("questions.question_detail", question_id=question_id))
+        return after_action(question_id)
 
     return render_template("questions/form.html", question=question,
-                           users=user_options(), form={})
+                           users=user_options())
 
 
 @bp.route("/questions/<question_id>/resolve", methods=["POST"])
@@ -170,20 +179,25 @@ def toggle_resolved(question_id):
         flash("Question not found.", "error")
         return redirect(url_for("questions.list_questions"))
     new_value = not question.get("is_resolved", False)
-    collection().update_one({"_id": question["_id"]}, {"$set": {"is_resolved": new_value}})
+    result = collection().update_one({"_id": question["_id"]}, {"$set": {"is_resolved": new_value}})
+    if not result.matched_count:
+        flash("Question not found.", "error")
+        return after_action()
     flash("Question marked as resolved." if new_value else "Question opened again.")
-    return redirect(url_for("questions.question_detail", question_id=question_id))
+    return after_action(question_id)
 
 
 @bp.route("/questions/<question_id>/delete", methods=["POST"])
 def delete_question(question_id):
-    question = find_question(question_id)
-    if question is None:
+    if not ObjectId.is_valid(question_id):
         flash("Question not found.", "error")
-    else:
-        collection().delete_one({"_id": question["_id"]})
+        return after_action()
+    result = collection().delete_one({"_id": ObjectId(question_id)})
+    if result.deleted_count:
         flash("Question and its answers deleted.")
-    return redirect(url_for("questions.list_questions"))
+    else:
+        flash("Question not found.", "error")
+    return after_action()
 
 
 @bp.route("/questions/<question_id>/answers", methods=["POST"])

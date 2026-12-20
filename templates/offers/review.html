@@ -5,10 +5,10 @@
 
 {% block content %}
   <h1 class="mb-3">{{ title }}</h1>
-  <form method="post" class="card card-body col-lg-7 shadow-sm p-4">
+  <form method="post" class="card card-body">
     <div class="border-bottom pb-3 mb-3">
       <h2 class="h5 mb-1">{{ sale.brand }} {{ sale.model }} · Listing #{{ sale.listing_id }}</h2>
-      <p class="text-muted mb-0">Sold to {{ sale.buyer }} for ₺{{ "{:,}".format(sale.amount) }} on {{ sale.sale_date.strftime('%d.%m.%Y') }}</p>
+      <p class="text-muted mb-0">Sold to {{ sale.buyer }} for ₺{{ "{:,}".format(sale.amount) }} on {{ sale.sale_date.strftime('%d %b %Y') }}</p>
     </div>
     <fieldset class="mb-3">
       <legend class="fs-6">Rating</legend>
