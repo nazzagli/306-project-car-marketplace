@@ -6,9 +6,19 @@
     <h1>Users</h1>
     <a href="{{ url_for('users.create_user') }}" class="btn btn-primary">+ New user</a>
   </div>
+  <form method="get" class="filters" role="search">
+    <input type="search" name="q" class="form-control" aria-label="Name or email" placeholder="Search by name or email" value="{{ search }}">
+    <select name="type" class="form-select" aria-label="User type">
+      <option value="">All users</option>
+      <option value="individual" {% if user_type == 'individual' %}selected{% endif %}>Individual</option>
+      <option value="dealership" {% if user_type == 'dealership' %}selected{% endif %}>Dealership</option>
+    </select>
+    <button class="btn btn-dark">Search</button>
+    {% if search or user_type %}<a class="reset" href="{{ url_for('users.list_users') }}">Clear</a>{% endif %}
+  </form>
   <table class="table directory users">
     <thead>
-      <tr><th>ID</th><th>Name</th><th>Email</th><th class="text-end">Actions</th></tr>
+      <tr><th>ID</th><th>Name</th><th>Email</th><th>Type</th><th class="text-end">Actions</th></tr>
     </thead>
     <tbody>
       {% for user in users %}
@@ -16,6 +26,7 @@
           <td>{{ user.user_id }}</td>
           <td><strong>{{ user.name }}</strong></td>
           <td>{{ user.email }}</td>
+          <td><span class="badge {{ 'text-bg-primary' if user.type == 'Dealership' else 'text-bg-secondary' }}">{{ user.type }}</span></td>
           <td class="text-end text-nowrap">
             <a href="{{ url_for('users.edit_user', user_id=user.user_id) }}" class="btn btn-sm btn-outline-primary">Edit</a>
             <form method="post" action="{{ url_for('users.delete_user', user_id=user.user_id) }}" class="d-inline"
@@ -25,7 +36,7 @@
           </td>
         </tr>
       {% else %}
-        <tr><td colspan="4">No users yet.</td></tr>
+        <tr><td colspan="5">{{ 'No users match your search.' if search or user_type else 'No users yet.' }}</td></tr>
       {% endfor %}
     </tbody>
   </table>

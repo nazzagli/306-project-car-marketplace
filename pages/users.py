@@ -8,8 +8,27 @@ bp = Blueprint("users", __name__)
 
 @bp.route("/users")
 def list_users():
-    users = query("SELECT user_id, name, email FROM AppUser ORDER BY user_id")
-    return render_template("users/list.html", users=users)
+    search = request.args.get("q", "").strip()
+    user_type = request.args.get("type", "")
+
+    sql = "SELECT user_id, name, email FROM AppUser WHERE 1 = 1"
+    params = []
+    if search:
+        sql += " AND (name LIKE %s OR email LIKE %s)"
+        params += [f"%{search}%", f"%{search}%"]
+    if user_type == "individual":
+        sql += " AND user_id IN (SELECT user_id FROM Individual)"
+    elif user_type == "dealership":
+        sql += " AND user_id IN (SELECT user_id FROM Dealership)"
+    users = query(sql, params)
+    users.sort(key=lambda u: u["user_id"])
+
+    # Show whether each user is an individual or a dealership.
+    dealers = {r["user_id"] for r in query("SELECT user_id FROM Dealership")}
+    for user in users:
+        user["type"] = "Dealership" if user["user_id"] in dealers else "Individual"
+
+    return render_template("users/list.html", users=users, search=search, user_type=user_type)
 
 
 @bp.route("/users/new", methods=["GET", "POST"])
