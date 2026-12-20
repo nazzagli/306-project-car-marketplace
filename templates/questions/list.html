@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Listing questions | Car Marketplace{% endblock %}
+
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h1 class="mb-0">Listing questions</h1>
+      <p class="text-muted mb-0">Questions buyers ask about listings, with their answers. Stored in MongoDB.</p>
+    </div>
+    <a href="{{ url_for('questions.create_question') }}" class="btn btn-primary">+ Ask a question</a>
+  </div>
+
+  <form method="get" class="row g-2 mb-3">
+    <div class="col-md-4">
+      <input name="q" class="form-control" placeholder="Search in questions and answers" value="{{ search }}">
+    </div>
+    <div class="col-md-3">
+      <select name="listing_id" class="form-select">
+        <option value="">All listings</option>
+        {% for id, l in listings.items() %}
+          <option value="{{ id }}" {% if id == listing_id %}selected{% endif %}>#{{ id }} {{ l.brand }} {{ l.model }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select name="status" class="form-select">
+        <option value="">Any status</option>
+        <option value="open" {% if status == 'open' %}selected{% endif %}>Open</option>
+        <option value="resolved" {% if status == 'resolved' %}selected{% endif %}>Resolved</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <button class="btn btn-outline-primary">Search</button>
+      <a href="{{ url_for('questions.list_questions') }}" class="btn btn-outline-secondary">Clear</a>
+    </div>
+  </form>
+
+  {% for q in questions %}
+    {% set l = listings.get(q.listing_id) %}
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <div class="d-flex justify-content-between">
+          <div>
+            <span class="badge text-bg-light border">Listing #{{ q.listing_id }}{% if l %} &middot; {{ l.brand }} {{ l.model }}{% endif %}</span>
+            {% if q.is_resolved %}
+              <span class="badge text-bg-success">Resolved</span>
+            {% else %}
+              <span class="badge text-bg-warning">Open</span>
+            {% endif %}
+          </div>
+          <small class="text-muted">{{ q.created_at.strftime('%d.%m.%Y %H:%M') }}</small>
+        </div>
+        <h5 class="mt-2 mb-1">
+          <a href="{{ url_for('questions.question_detail', question_id=q._id) }}" class="text-decoration-none">{{ q.question }}</a>
+        </h5>
+        <small class="text-muted">Asked by {{ users.get(q.asker_id, 'user #' ~ q.asker_id) }} &middot; {{ q.answers|length }} answer(s)</small>
+      </div>
+    </div>
+  {% else %}
+    <div class="alert alert-light border text-center">No questions match your search.</div>
+  {% endfor %}
+  <p class="text-muted small">Showing {{ questions|length }} question(s).</p>
+{% endblock %}

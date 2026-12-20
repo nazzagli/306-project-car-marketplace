@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Question | Car Marketplace{% endblock %}
+
+{% block content %}
+  {% set l = listings.get(q.listing_id) %}
+  <a href="{{ url_for('questions.list_questions') }}" class="text-decoration-none">&larr; Back to questions</a>
+
+  <div class="card shadow-sm mt-2 mb-4">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <span class="badge text-bg-light border">Listing #{{ q.listing_id }}{% if l %} &middot; {{ l.brand }} {{ l.model }} {{ l.year or '' }}{% endif %}</span>
+          {% if q.is_resolved %}
+            <span class="badge text-bg-success">Resolved</span>
+          {% else %}
+            <span class="badge text-bg-warning">Open</span>
+          {% endif %}
+          <h3 class="mt-2">{{ q.question }}</h3>
+          <small class="text-muted">
+            Asked by {{ users.get(q.asker_id, 'user #' ~ q.asker_id) }} on {{ q.created_at.strftime('%d.%m.%Y %H:%M') }}
+          </small>
+        </div>
+        <div class="text-nowrap">
+          <form method="post" action="{{ url_for('questions.toggle_resolved', question_id=q._id) }}" class="d-inline">
+            <button class="btn btn-sm {{ 'btn-outline-warning' if q.is_resolved else 'btn-outline-success' }}">
+              {{ 'Reopen' if q.is_resolved else 'Mark resolved' }}
+            </button>
+          </form>
+          <a href="{{ url_for('questions.edit_question', question_id=q._id) }}" class="btn btn-sm btn-outline-primary">Edit</a>
+          <form method="post" action="{{ url_for('questions.delete_question', question_id=q._id) }}" class="d-inline"
+                onsubmit="return confirm('Delete this question and its {{ q.answers|length }} answer(s)? This cannot be undone.');">
+            <button class="btn btn-sm btn-outline-danger">Delete</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h5>Answers ({{ q.answers|length }})</h5>
+  {% for a in q.answers %}
+    {% set by_seller = l and a.user_id == l.seller_id %}
+    <div class="card mb-2 {{ 'border-primary' if by_seller else '' }}">
+      <div class="card-body py-2 d-flex justify-content-between align-items-center">
+        <div>
+          <div>{{ a.text }}</div>
+          <small class="text-muted">
+            {{ users.get(a.user_id, 'user #' ~ a.user_id) }}
+            {% if by_seller %}<span class="badge text-bg-primary">Seller</span>{% endif %}
+            &middot; {{ a.created_at.strftime('%d.%m.%Y %H:%M') }}</small>
+        </div>
+        <form method="post" action="{{ url_for('questions.delete_answer', question_id=q._id, answer_id=a._id) }}"
+              onsubmit="return confirm('Delete this answer?');">
+          <button class="btn btn-sm btn-outline-danger">Delete</button>
+        </form>
+      </div>
+    </div>
+  {% else %}
+    <p class="text-muted">No answers yet.</p>
+  {% endfor %}
+
+  <form method="post" action="{{ url_for('questions.add_answer', question_id=q._id) }}" class="card card-body shadow-sm mt-3 col-md-8">
+    <h6 class="card-title">Write an answer</h6>
+    <div class="mb-2">
+      <select name="user_id" class="form-select" required>
+        <option value="">Answering as...</option>
+        {% for id, name in users.items() %}
+          <option value="{{ id }}">{{ name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="mb-2">
+      <textarea name="text" class="form-control" rows="2" required minlength="5" maxlength="500"
+                placeholder="Your answer (5 to 500 characters)"></textarea>
+    </div>
+    <div><button class="btn btn-primary">Add answer</button></div>
+  </form>
+{% endblock %}
