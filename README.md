@@ -68,6 +68,23 @@ recorded in MySQL and the listing is removed from active listings.
 
 8. Open `http://localhost:5001` in your browser.
 
+## Testing the application
+
+After setting up the project, you can try these steps to check if everything
+works as expected.
+
+- **Users**\
+  Go to the Users page and select **Dealership** from the filter. After clicking
+  **Search**, you should see 5 dealerships out of 12 users.
+- **Listings**\
+  Open the Listings page and leave the filters empty. Under **Sort by**, select
+  **Newest first** and click **Search**. The first listing should be the
+  Skoda Octavia (5 December 2026). Switch to **Oldest first** and click **Search**
+  again. The Audi A3 (22 July 2026) should now appear first.
+- **Offers & Sales**\
+  Go to the Offers & Sales page and select **Accepted** from the status filter.
+  Click **Search**. You should see 3 accepted offers out of 15.
+
 ## Individual contributions
 
 ### Naz Zağlı (Users)
